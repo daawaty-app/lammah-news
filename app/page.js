@@ -1,0 +1,60 @@
+import Link from 'next/link';
+import { getSettings, getCats, publishedArticles, ago, subscribers } from '@/lib/data';
+import { Thumb, CatTag, Card, Row, SecHead, MostRead } from '@/components/Parts';
+import { Newsletter } from '@/components/Client';
+
+export default async function Home() {
+  const s = await getSettings(); const cats = await getCats();
+  const arts = await publishedArticles();
+  const feat = arts.filter((a) => a.featured);
+  const lead = feat[0] || arts[0];
+  const rest = arts.filter((a) => a.id !== lead?.id);
+  const side = [...feat.slice(1), ...rest.filter((a) => !a.featured)].slice(0, 4);
+  const used = new Set([lead?.id, ...side.map((a) => a.id)]);
+  const latest = arts.filter((a) => !used.has(a.id)).slice(0, 8);
+  const most = [...arts].sort((a, b) => b.views - a.views).slice(0, 6);
+  const secs = cats.map((c) => ({ c, list: arts.filter((a) => a.category === c.id).slice(0, 4) })).filter((x) => x.list.length);
+  const totalViews = arts.reduce((n, a) => n + a.views, 0);
+  const subs = (await subscribers()).length;
+  if (!lead) return <div className="w sec"><p>لا توجد مقالات بعد. ادخل لوحة التحكم وأضف أول مقال.</p></div>;
+  return (<>
+    <section className="sec"><div className="w hero">
+      <Link href={`/article/${lead.slug}`} className="lead rv">
+        <Thumb a={lead} />
+        <div className="ov"><CatTag cats={cats} id={lead.category} /><h1>{lead.title}</h1><p>{lead.excerpt}</p></div>
+      </Link>
+      <div className="side">
+        {side.map((a) => (
+          <Link key={a.id} href={`/article/${a.slug}`} className="rv"><span className="t"><Thumb a={a} /></span>
+            <span><CatTag cats={cats} id={a.category} /><h4>{a.title}</h4><span className="meta">{ago(a.publishedAt)}</span></span></Link>
+        ))}
+      </div>
+    </div></section>
+    {s.statsOn && (
+      <section className="stats"><div className="w">
+        <div className="rv"><b data-count={arts.length}>0</b><span>مقال منشور</span></div>
+        <div className="rv"><b data-count={cats.length}>0</b><span>قسم</span></div>
+        <div className="rv"><b data-count={totalViews}>0</b><span>قراءة</span></div>
+        <div className="rv"><b data-count={subs}>0</b><span>مشترك في النشرة</span></div>
+      </div></section>
+    )}
+    <section className="sec"><div className="w cols">
+      <div>
+        <SecHead title="آخر الأخبار" href="/news" />
+        <div className="rows">{latest.map((a) => <Row key={a.id} a={a} cats={cats} />)}</div>
+      </div>
+      <aside>
+        <SecHead title="الأكثر قراءة" />
+        <MostRead list={most} />
+        {s.adSide ? <div style={{ marginTop: 24 }} dangerouslySetInnerHTML={{ __html: s.adSide }} /> : null}
+      </aside>
+    </div></section>
+    {secs.map(({ c, list }) => (
+      <section className="sec" key={c.id} style={{ paddingTop: 10 }}><div className="w">
+        <SecHead title={c.name} href={`/category/${c.slug}`} />
+        <div className="grid g4">{list.map((a) => <Card key={a.id} a={a} cats={cats} />)}</div>
+      </div></section>
+    ))}
+    {s.newsletterOn && <Newsletter title={s.newsletterTitle} text={s.newsletterText} />}
+  </>);
+}

@@ -1,0 +1,53 @@
+import Link from 'next/link';
+import { ago } from '@/lib/data';
+
+export const imgOf = (a) => a.image || '';
+export function Thumb({ a, cls = 'thumb' }) {
+  return (
+    <span className={cls} style={{ display: 'block' }}>
+      {a.image ? <img src={a.image} alt={a.title} loading="lazy" /> : <span className="ph" style={{ height: '100%', aspectRatio: 'auto' }}><img className="lg" src="/logo.png" alt="" /></span>}
+    </span>
+  );
+}
+export function CatTag({ cats, id }) {
+  const c = cats.find((x) => x.id === id);
+  if (!c) return null;
+  return <span className="cat" style={{ background: c.color || undefined }}>{c.name}</span>;
+}
+export function Card({ a, cats }) {
+  return (
+    <Link href={`/article/${a.slug}`} className="card rv" style={{ display: 'block' }}>
+      <Thumb a={a} />
+      <div className="b">
+        <CatTag cats={cats} id={a.category} />
+        <h3>{a.title}</h3>
+        {a.excerpt && <p>{a.excerpt}</p>}
+        <div className="meta">{ago(a.publishedAt)}</div>
+      </div>
+    </Link>
+  );
+}
+export function Row({ a, cats }) {
+  return (
+    <Link href={`/article/${a.slug}`} className="row rv">
+      <span className="t"><Thumb a={a} /></span>
+      <span style={{ flex: 1 }}>
+        <CatTag cats={cats} id={a.category} />
+        <h3>{a.title}</h3>
+        <p style={{ margin: 0, color: 'var(--muted)' }}>{a.excerpt}</p>
+        <span className="meta">{ago(a.publishedAt)}</span>
+      </span>
+    </Link>
+  );
+}
+export function SecHead({ title, href }) {
+  return (<div className="sh rv"><h2>{title}</h2>{href && <Link href={href}>عرض الكل ←</Link>}</div>);
+}
+export function MostRead({ list }) {
+  return (<div className="mr">{list.map((a) => (<Link key={a.id} href={`/article/${a.slug}`}><h4>{a.title}</h4></Link>))}</div>);
+}
+export function Pager({ page, pages, base }) {
+  if (pages <= 1) return null;
+  const sep = base.includes('?') ? '&' : '?';
+  return (<div className="pager">{Array.from({ length: pages }, (_, i) => i + 1).map((n) => (<Link key={n} href={`${base}${sep}page=${n}`} className={n === page ? 'on' : ''}>{n}</Link>))}</div>);
+}

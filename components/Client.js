@@ -1,0 +1,111 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+
+export function Fx() {
+  const p = usePathname();
+  useEffect(() => {
+    const els = [...document.querySelectorAll('.rv:not(.in)')];
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      const el = e.target; const idx = [...el.parentElement.children].indexOf(el);
+      el.style.transitionDelay = Math.min(idx, 6) * 80 + 'ms';
+      el.classList.add('in'); io.unobserve(el);
+      el.querySelectorAll('[data-count]').forEach(count);
+      if (el.hasAttribute('data-count')) count(el);
+    }), { threshold: 0.12 });
+    els.forEach((e) => io.observe(e));
+    function count(n) {
+      if (n.dataset.done) return; n.dataset.done = 1;
+      const to = Number(n.dataset.count) || 0; const t0 = performance.now();
+      const step = (t) => { const k = Math.min(1, (t - t0) / 1400); n.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))).toLocaleString('ar-EG'); if (k < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    }
+    const onS = () => document.querySelector('.hdr')?.classList.toggle('sc', window.scrollY > 8);
+    window.addEventListener('scroll', onS, { passive: true }); onS();
+    return () => { io.disconnect(); window.removeEventListener('scroll', onS); };
+  }, [p]);
+  return null;
+}
+
+export function NavToggle({ children }) {
+  const [o, setO] = useState(false);
+  const p = usePathname();
+  useEffect(() => setO(false), [p]);
+  return (<>
+    <button className="burger" aria-label="القائمة" onClick={() => setO(!o)}>{o ? '✕' : '☰'}</button>
+    <nav className={'nav' + (o ? ' open' : '')}>{children}</nav>
+  </>);
+}
+
+export function SearchForm() {
+  const r = useRouter();
+  const [q, setQ] = useState('');
+  return (
+    <form className="sform" onSubmit={(e) => { e.preventDefault(); if (q.trim()) r.push('/search?q=' + encodeURIComponent(q.trim())); }}>
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث..." aria-label="بحث" />
+      <button className="sbtn" type="submit">بحث</button>
+    </form>
+  );
+}
+
+export function ViewTracker({ id }) {
+  useEffect(() => { const k = 'v_' + id; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, 1); fetch('/api/view', { method: 'POST', body: JSON.stringify({ id }) }).catch(() => {}); }, [id]);
+  return null;
+}
+
+export function Newsletter({ title, text }) {
+  const [m, setM] = useState(''); const [v, setV] = useState('');
+  async function go(e) {
+    e.preventDefault(); setM('...');
+    const r = await fetch('/api/subscribe', { method: 'POST', body: JSON.stringify({ email: v }) });
+    const j = await r.json().catch(() => ({}));
+    setM(j.ok ? 'تم الاشتراك، شكرًا لك' : (j.error || 'حصل خطأ')); if (j.ok) setV('');
+  }
+  return (
+    <div className="nl"><div className="w">
+      <div><h3>{title}</h3><p>{text}</p></div>
+      <div style={{ flex: 1, maxWidth: 460, minWidth: 260 }}>
+        <form onSubmit={go} style={{ display: 'flex' }}>
+          <input type="email" required placeholder="بريدك الإلكتروني" value={v} onChange={(e) => setV(e.target.value)} />
+          <button className="btn" type="submit">اشترك</button>
+        </form>
+        {m && <div className="msg">{m}</div>}
+      </div>
+    </div></div>
+  );
+}
+
+export function ContactForm() {
+  const [m, setM] = useState('');
+  async function go(e) {
+    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); setM('...');
+    const r = await fetch('/api/contact', { method: 'POST', body: JSON.stringify(f) });
+    const j = await r.json().catch(() => ({}));
+    setM(j.ok ? 'وصلتنا رسالتك، هنرد عليك قريبًا' : (j.error || 'حصل خطأ')); if (j.ok) e.target.reset();
+  }
+  return (
+    <form className="contact" onSubmit={go}>
+      <input name="name" required placeholder="الاسم" />
+      <input name="email" type="email" required placeholder="البريد الإلكتروني" />
+      <input name="subject" placeholder="الموضوع" />
+      <textarea name="message" required rows={6} placeholder="رسالتك" />
+      <button className="btn pri" type="submit">إرسال</button>
+      {m && <div className="msg">{m}</div>}
+    </form>
+  );
+}
+
+export function Share({ url, title }) {
+  const [c, setC] = useState(false);
+  const u = encodeURIComponent(url), t = encodeURIComponent(title);
+  return (
+    <div className="share">
+      <a href={`https://wa.me/?text=${t}%20${u}`} target="_blank" rel="noopener">واتساب</a>
+      <a href={`https://www.facebook.com/sharer/sharer.php?u=${u}`} target="_blank" rel="noopener">فيسبوك</a>
+      <a href={`https://twitter.com/intent/tweet?text=${t}&url=${u}`} target="_blank" rel="noopener">إكس</a>
+      <a href={`https://t.me/share/url?url=${u}&text=${t}`} target="_blank" rel="noopener">تيليجرام</a>
+      <button onClick={() => { navigator.clipboard?.writeText(url); setC(true); setTimeout(() => setC(false), 1800); }}>{c ? 'تم النسخ' : 'نسخ الرابط'}</button>
+    </div>
+  );
+}
