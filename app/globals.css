@@ -12,7 +12,7 @@ img{max-width:100%;display:block}
 /* header */
 .hdr{background:var(--dark);position:sticky;top:0;z-index:50;transition:box-shadow .25s}
 .hdr.sc{box-shadow:0 4px 18px rgba(0,0,0,.25)}
-.hdr .w{display:flex;align-items:center;gap:24px;min-height:70px}
+.hdr .w{display:flex;align-items:center;gap:16px;min-height:70px}
 .logo img{height:46px;width:auto;transition:transform .35s}
 .logo:hover img{transform:rotate(-3deg) scale(1.04)}
 .nav{display:flex;gap:4px;flex:1;flex-wrap:wrap}
@@ -146,3 +146,5 @@ img{max-width:100%;display:block}
 }
 @media(max-width:560px){.g3,.g4,.g2{grid-template-columns:1fr}.sform{display:none}.strip .soc{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}.hl:after{transform:none}}
+.rv:not(.in){animation:rvfb .01s 2.8s forwards}
+@keyframes rvfb{to{opacity:1;transform:none}}
