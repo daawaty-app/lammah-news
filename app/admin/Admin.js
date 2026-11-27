@@ -267,11 +267,18 @@ function MenuTab({ d, load, say }) {
       <Fld l="عنوان النشرة"><input value={s.newsletterTitle} onChange={(e) => set('newsletterTitle', e.target.value)} /></Fld>
       <Fld l="نص النشرة"><input value={s.newsletterText} onChange={(e) => set('newsletterText', e.target.value)} /></Fld>
       <Fld l="عدد المقالات في الصفحة الواحدة"><input type="number" min="4" max="48" value={s.postsPerPage} onChange={(e) => set('postsPerPage', Number(e.target.value))} /></Fld></div>
+    <div className="bx"><h4>المباريات والمساعد الذكي</h4>
+      <label className="ck"><input type="checkbox" checked={!!s.matchesOn} onChange={(e) => set('matchesOn', e.target.checked)} />إظهار المباريات (الصفحة الرئيسية + صفحة المباريات)</label>
+      <Fld l="الدوريات (رموز مفصولة بفاصلة)"><input dir="ltr" value={s.matchLeagues} onChange={(e) => set('matchLeagues', e.target.value)} /></Fld>
+      <label className="ck"><input type="checkbox" checked={!!s.aiOn} onChange={(e) => set('aiOn', e.target.checked)} />تفعيل المساعد الذكي</label>
+      <Fld l="اسم المساعد"><input value={s.aiName} onChange={(e) => set('aiName', e.target.value)} /></Fld>
+      <Fld l="رسالة الترحيب"><input value={s.aiGreeting} onChange={(e) => set('aiGreeting', e.target.value)} /></Fld>
+      <Fld l="تعليمات المساعد"><textarea rows={3} value={s.aiSystem} onChange={(e) => set('aiSystem', e.target.value)} /></Fld></div>
     <button className="b pri" onClick={save}>حفظ</button>
   </>);
 }
 
-const COLORS = [['c_primary', 'اللون المميز (الليموني)'], ['c_dark', 'لون الهيدر والفوتر'], ['c_link', 'لون الروابط'], ['c_bg', 'خلفية الصفحة'], ['c_text', 'لون النص'], ['c_muted', 'نص ثانوي'], ['c_card', 'خلفية البطاقات'], ['c_line', 'الخطوط الفاصلة'], ['c_breaking', 'لون العاجل']];
+const COLORS = [['c_primary', 'اللون المميز (الليموني)'], ['c_dark', 'لون الهيدر والفوتر'], ['c_link', 'لون الروابط'], ['c_bg', 'خلفية الصفحة'], ['c_text', 'لون النص'], ['c_muted', 'نص ثانوي'], ['c_card', 'خلفية البطاقات'], ['c_line', 'الخطوط الفاصلة'], ['c_breaking', 'لون العاجل'], ['d_bg', 'الوضع الليلي: الخلفية'], ['d_text', 'الوضع الليلي: النص'], ['d_muted', 'الوضع الليلي: ثانوي'], ['d_card', 'الوضع الليلي: البطاقات'], ['d_line', 'الوضع الليلي: الخطوط']];
 function Look({ d, load, say }) {
   const [s, set, save, setS] = useSettings(d, load, say);
   const up = async (k, f) => { if (!f) return; const data = await shrink(f, 900); const j = await api('media.upload', { data: data.startsWith('data:image/jpeg') ? data : data, name: f.name }); if (j.ok) { set(k, j.media.url); await load(); } else say(j.error); };

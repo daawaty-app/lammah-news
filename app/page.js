@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { getSettings, getCats, publishedArticles, ago, subscribers } from '@/lib/data';
 import { Thumb, CatTag, Card, Row, SecHead, MostRead } from '@/components/Parts';
 import { Newsletter } from '@/components/Client';
+import { MatchesWidget } from '@/components/Matches';
+import { getMatches } from '@/lib/matches';
 
 export default async function Home() {
   const s = await getSettings(); const cats = await getCats();
@@ -16,6 +18,7 @@ export default async function Home() {
   const secs = cats.map((c) => ({ c, list: arts.filter((a) => a.category === c.id).slice(0, 4) })).filter((x) => x.list.length);
   const totalViews = arts.reduce((n, a) => n + a.views, 0);
   const subs = (await subscribers()).length;
+  const ms = s.matchesOn ? await getMatches(s.matchLeagues?.length ? s.matchLeagues : null, 0, 4) : [];
   if (!lead) return <div className="w sec"><p>لا توجد مقالات بعد. ادخل لوحة التحكم وأضف أول مقال.</p></div>;
   return (<>
     <section className="sec"><div className="w hero">
@@ -30,6 +33,7 @@ export default async function Home() {
         ))}
       </div>
     </div></section>
+    {s.matchesOn && ms.length > 0 && (<section className="mwrap"><div className="w"><div className="mwh"><b>مباريات اليوم</b><Link href="/matches">كل المباريات ←</Link></div><MatchesWidget initial={ms} /></div></section>)}
     {s.statsOn && (
       <section className="stats"><div className="w">
         <div className="rv"><b data-count={arts.length}>0</b><span>مقال منشور</span></div>

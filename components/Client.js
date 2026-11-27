@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 
 export function Fx() {
@@ -108,4 +108,35 @@ export function Share({ url, title }) {
       <button onClick={() => { navigator.clipboard?.writeText(url); setC(true); setTimeout(() => setC(false), 1800); }}>{c ? 'تم النسخ' : 'نسخ الرابط'}</button>
     </div>
   );
+}
+
+export function ThemeToggle() {
+  const [d, setD] = useState(false);
+  useEffect(() => setD(document.documentElement.dataset.theme === 'dark'), []);
+  return (<button className="tgl" aria-label="تبديل الوضع الليلي" title="الوضع الليلي" onClick={() => { const n = !d; setD(n); document.documentElement.dataset.theme = n ? 'dark' : 'light'; try { localStorage.setItem('lm_theme', n ? 'dark' : 'light'); } catch {} }}>{d ? '☀' : '☾'}</button>);
+}
+
+export function AiChat({ name, greeting }) {
+  const [open, setOpen] = useState(false); const [v, setV] = useState(''); const [busy, setBusy] = useState(false);
+  const [msgs, setMsgs] = useState([{ role: 'assistant', content: greeting }]);
+  const end = useRef(null);
+  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [msgs, open, busy]);
+  async function send(e) {
+    e.preventDefault(); const q = v.trim(); if (!q || busy) return; setV('');
+    const next = [...msgs, { role: 'user', content: q }]; setMsgs(next); setBusy(true);
+    try {
+      const r = await fetch('/api/ai', { method: 'POST', body: JSON.stringify({ messages: next.slice(1) }) }); const j = await r.json();
+      setMsgs([...next, { role: 'assistant', content: j.ok ? j.text : (j.error || 'حصل خطأ'), links: j.links }]);
+    } catch { setMsgs([...next, { role: 'assistant', content: 'حصل خطأ في الاتصال' }]); }
+    setBusy(false);
+  }
+  return (<>
+    <button className="aib" onClick={() => setOpen(!open)} aria-label={name}>{open ? '✕' : <><span>✦</span> {name}</>}</button>
+    {open && (<div className="aip" role="dialog" aria-label={name}>
+      <div className="aih"><b>✦ {name}</b><small>مساعد ذكي، قد يخطئ</small></div>
+      <div className="aim">{msgs.map((m, i) => (<div key={i} className={'am ' + m.role}><p>{m.content}</p>{m.links?.length > 0 && <div className="al">{m.links.map((l) => <a key={l.href} href={l.href}>{l.title}</a>)}</div>}</div>))}
+        {busy && <div className="am assistant"><p>بيكتب...</p></div>}<div ref={end} /></div>
+      <form className="aif" onSubmit={send}><input value={v} onChange={(e) => setV(e.target.value)} placeholder="اسأل أي حاجة..." maxLength={500} /><button disabled={busy}>إرسال</button></form>
+    </div>)}
+  </>);
 }

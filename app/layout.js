@@ -1,7 +1,7 @@
 import './globals.css';
 import Link from 'next/link';
 import { getSettings, getCats, publishedArticles, siteUrl, fmtDate } from '@/lib/data';
-import { Fx, NavToggle, SearchForm } from '@/components/Client';
+import { Fx, NavToggle, SearchForm, ThemeToggle, AiChat } from '@/components/Client';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,16 +25,17 @@ export default async function Root({ children }) {
   const arts = await publishedArticles();
   const breaking = arts.filter((a) => a.breaking).slice(0, 8);
   const tick = s.tickerOn ? (s.tickerCustom ? s.tickerCustom.split('\n').filter(Boolean).map((t) => ({ t })) : breaking.map((a) => ({ t: a.title, h: `/article/${a.slug}` }))) : [];
-  const css = `:root{--primary:${s.c_primary};--dark:${s.c_dark};--link:${s.c_link};--bg:${s.c_bg};--text:${s.c_text};--muted:${s.c_muted};--card:${s.c_card};--line:${s.c_line};--breaking:${s.c_breaking};--font:'${s.font}'}`;
+  const css = `:root{--primary:${s.c_primary};--dark:${s.c_dark};--link:${s.c_link};--bg:${s.c_bg};--text:${s.c_text};--muted:${s.c_muted};--card:${s.c_card};--line:${s.c_line};--breaking:${s.c_breaking};--font:'${s.font}'}[data-theme=dark]{--bg:${s.d_bg};--text:${s.d_text};--muted:${s.d_muted};--card:${s.d_card};--line:${s.d_line};--link:${s.c_primary};--rule:#3a4132}`;
   const soc = Object.entries(s.social || {}).filter(([, v]) => v);
   const menuCats = s.menuCats ? cats.slice(0, 6) : [];
   return (
-    <html lang="ar" dir="rtl">
+    <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link href={`https://fonts.googleapis.com/css2?family=${encodeURIComponent(s.font).replace(/%20/g, '+')}:wght@400;600;700;800;900&display=swap`} rel="stylesheet" />
         <style dangerouslySetInnerHTML={{ __html: css }} />
+        <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('lm_theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}" }} />
       </head>
       <body>
         <div className="strip"><div className="w">
@@ -48,6 +49,7 @@ export default async function Root({ children }) {
             {menuCats.map((c) => <Link key={c.id} href={`/category/${c.slug}`}>{c.name}</Link>)}
           </NavToggle>
           <SearchForm />
+          <ThemeToggle />
         </div></header>
         {tick.length > 0 && (
           <div className="tick"><div className="w"><b>{s.tickerLabel}</b>
@@ -66,6 +68,7 @@ export default async function Root({ children }) {
           </div>
           <div className="cp">© {new Date().getFullYear()} {s.name}. {s.copyright}</div>
         </div></footer>
+        {s.aiOn && <AiChat name={s.aiName} greeting={s.aiGreeting} />}
         <Fx />
       </body>
     </html>
