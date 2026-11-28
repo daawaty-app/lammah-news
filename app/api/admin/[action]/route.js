@@ -6,6 +6,7 @@ import { persistent, set, get, del, hset, hdel, hgetall, J } from '@/lib/store';
 
 export const dynamic = 'force-dynamic';
 const bad = (m, c = 400) => Response.json({ ok: false, error: m }, { status: c });
+const audit = async (who, role, act, info = '') => { try { const id = Date.now() + '-' + Math.random().toString(36).slice(2, 6); await hset('lm:audit', id, JSON.stringify({ at: Date.now(), who, role, act, info: String(info).slice(0, 140) })); } catch {} };
 const tries = globalThis.__lm_tries || (globalThis.__lm_tries = new Map());
 
 export async function POST(req, { params }) {
@@ -20,8 +21,9 @@ export async function POST(req, { params }) {
     const un = String(b.user || '').trim().toLowerCase();
     let tok = null;
     if (!un || un === 'owner' || un === 'admin') { if (keyOk(b.key)) tok = makeToken('owner', 'owner'); }
-    else { const u = J((await hgetall('lm:users'))[un]); if (u && pwOk(b.key, u.salt, u.hash)) tok = makeToken('editor', un); else keyOk('x'); }
-    if (!tok) { t.n++; tries.set(ip, t); return bad('بيانات الدخول غلط', 401); }
+    else { const u = J((await hgetall('lm:users'))[un]); if (u && u.disabled && pwOk(b.key, u.salt, u.hash)) { await audit(un, 'editor', 'login.blocked', 'حساب موقوف'); return bad('الحساب موقوف، كلم المالك', 403); } if (u && pwOk(b.key, u.salt, u.hash)) { tok = makeToken('editor', un); await hset('lm:users', un, JSON.stringify({ ...u, last: Date.now() })); } else keyOk('x'); }
+    if (!tok) { t.n++; tries.set(ip, t); await audit(un || 'owner', '', 'login.fail', 'محاولة دخول فاشلة'); return bad('بيانات الدخول غلط', 401); }
+    await audit(un || 'owner', un && un !== 'owner' && un !== 'admin' ? 'editor' : 'owner', 'login.ok', '');
     ck.set('lm_admin', tok, { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 14 });
     return Response.json({ ok: true });
   }
@@ -32,17 +34,21 @@ export async function POST(req, { params }) {
   if (me.role === 'editor') {
     const u = J((await hgetall('lm:users'))[me.user]);
     const r = u && J((await hgetall('lm:roles'))[u.role]);
-    if (!u || !r) { ck.delete('lm_admin'); return bad('غير مصرح', 401); }
+    if (!u || !r || u.disabled) { ck.delete('lm_admin'); return bad('غير مصرح', 401); }
     perms = new Set(r.perms || []); roleName = r.name;
+    if (r.v !== 2 && perms.has('articles.publish')) { perms.add('articles.breaking'); perms.add('media.delete'); }
+    if (r.v !== 2 && perms.has('media')) perms.add('media.delete');
+    if (r.v !== 2 && (perms.has('articles.write') || perms.has('articles.editAll'))) perms.add('analytics');
     const need = {
       'article.get': ['articles.write', 'articles.editAll'], 'article.save': ['articles.write', 'articles.editAll'], 'article.delete': ['articles.delete'], 'article.bulk': ['articles.publish'],
-      'media.upload': ['media'], 'media.delete': ['media'], 'cats.save': ['taxonomy'], 'authors.save': ['taxonomy'], 'pages.save': ['pages'], 'settings.save': ['settings'],
+      'media.upload': ['media'], 'media.delete': ['media.delete'], 'audit.list': ['audit'], 'cats.save': ['taxonomy'], 'authors.save': ['taxonomy'], 'pages.save': ['pages'], 'settings.save': ['settings'],
       'subs.delete': ['inbox'], 'msgs.update': ['inbox'], 'msgs.delete': ['inbox'], 'export': ['backup'], 'import': ['backup'], 'reset.samples': ['backup'],
     };
     if (['bootstrap', 'stats'].includes(action)) { /* any account */ }
     else if (!need[action] || !need[action].some((x) => perms.has(x))) return bad('ليس لديك صلاحية لهذا الإجراء', 403);
   }
   const can = (x) => !perms || perms.has(x);
+  if (['article.save', 'article.delete', 'article.bulk', 'settings.save', 'cats.save', 'authors.save', 'pages.save', 'media.upload', 'media.delete', 'users.save', 'users.delete', 'roles.delete', 'import', 'export', 'reset.samples'].includes(action)) await audit(me.user, me.role, action, b.article?.title || b.id || b.user || (b.ids || []).length || '');
   const ok = (x = {}) => Response.json({ ok: true, ...x });
 
   switch (action) {
@@ -50,7 +56,9 @@ export async function POST(req, { params }) {
       const [settings, cats, authors, pages, arts, subs, msgs, media] = await Promise.all([D.getSettings(), D.getCats(), D.getAuthors(), D.getPages(), D.allArticles(), D.subscribers(), D.messages(), hgetall('lm:media')]);
       return ok({ role: me.role, me: me.user, roleName, perms: perms ? [...perms] : null, persistent, settings, cats, authors, pages, articles: arts.filter((x) => can('articles.editAll') || x.createdBy === me.user || !perms).map(D.stripBody).sort((a, b) => b.updatedAt - a.updatedAt), subs: can('inbox') ? subs : [], msgs: can('inbox') ? msgs : [], media: Object.values(media).map(J).filter(Boolean).sort((a, b) => b.at - a.at) });
     }
-    case 'users.list': { const u = await hgetall('lm:users'); return ok({ users: Object.entries(u).map(([k, v]) => ({ user: k, name: (J(v) || {}).name || k, role: (J(v) || {}).role, at: (J(v) || {}).at })), roles: Object.entries(await hgetall('lm:roles')).map(([k, v]) => ({ id: k, ...J(v) })) }); }
+    case 'users.list': { if (me.role !== 'owner') return bad('للمالك فقط', 403); const u = await hgetall('lm:users'); const arts = await D.allArticles(); return ok({ users: Object.entries(u).map(([k, v]) => { const x = J(v) || {}; return { user: k, name: x.name || k, role: x.role, at: x.at, last: x.last || 0, disabled: !!x.disabled, count: arts.filter((a) => a.createdBy === k).length }; }), roles: Object.entries(await hgetall('lm:roles')).map(([k, v]) => ({ id: k, ...J(v) })) }); }
+    case 'users.toggle': { if (me.role !== 'owner') return bad('للمالك فقط', 403); const x = J((await hgetall('lm:users'))[String(b.user)]); if (!x) return bad('الحساب غير موجود'); await hset('lm:users', String(b.user), JSON.stringify({ ...x, disabled: !x.disabled })); await audit(me.user, me.role, x.disabled ? 'user.enable' : 'user.disable', b.user); return ok(); }
+    case 'audit.list': { const o = await hgetall('lm:audit'); const l = Object.entries(o).map(([k, v]) => ({ id: k, ...J(v) })).filter((x) => x.at).sort((a, b) => b.at - a.at); if (l.length > 400) for (const x of l.slice(400)) await hdel('lm:audit', x.id); return ok({ log: l.slice(0, 200) }); }
     case 'users.save': {
       if (me.role !== 'owner') return bad('للمالك فقط', 403);
       const un = String(b.user || '').trim().toLowerCase(); const pw = String(b.password || '');
@@ -66,9 +74,9 @@ export async function POST(req, { params }) {
     case 'roles.save': {
       if (me.role !== 'owner') return bad('للمالك فقط', 403);
       const name = String(b.name || '').trim(); if (!name) return bad('اسم الدور مطلوب');
-      const ALL = ['articles.write', 'articles.editAll', 'articles.delete', 'articles.publish', 'media', 'taxonomy', 'pages', 'settings', 'inbox', 'backup'];
+      const ALL = ['articles.write', 'articles.editAll', 'articles.delete', 'articles.publish', 'articles.breaking', 'media', 'media.delete', 'taxonomy', 'pages', 'settings', 'inbox', 'backup', 'analytics', 'audit'];
       const id = b.id && /^[a-z0-9]+$/.test(b.id) ? b.id : D.rid();
-      await hset('lm:roles', id, JSON.stringify({ name, perms: (b.perms || []).filter((x) => ALL.includes(x)) })); return ok({ id });
+      await hset('lm:roles', id, JSON.stringify({ v: 2, name, desc: String(b.desc || '').slice(0, 120), perms: (b.perms || []).filter((x) => ALL.includes(x)) })); await audit(me.user, me.role, 'role.save', name); return ok({ id });
     }
     case 'roles.delete': {
       if (me.role !== 'owner') return bad('للمالك فقط', 403);
@@ -95,7 +103,8 @@ export async function POST(req, { params }) {
         publishedAt: a.publishedAt ? Number(a.publishedAt) : (old?.publishedAt || now), updatedAt: now,
       };
       out.createdBy = old?.createdBy || (perms ? me.user : 'owner');
-      if (perms && !can('articles.publish')) { out.status = old ? old.status : 'draft'; out.featured = old ? !!old.featured : false; out.breaking = old ? !!old.breaking : false; }
+      if (perms && !can('articles.publish')) { out.status = old ? old.status : 'draft'; }
+      if (perms && !can('articles.breaking')) { out.featured = old ? !!old.featured : false; out.breaking = old ? !!old.breaking : false; out.pinnedAt = old ? old.pinnedAt || 0 : 0; }
       if (out.status === 'published' && (!old || old.status === 'draft') && !a.publishedAt) out.publishedAt = now;
       await D.saveArticle(out); return ok({ id, slug });
     }
