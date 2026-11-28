@@ -420,7 +420,7 @@ details{background:#fff;padding:12px;margin-top:12px}summary{cursor:pointer;font
 .tr-chips{display:flex;gap:6px;flex-wrap:wrap}.tr-chips button{border:0;background:#fff;padding:8px 14px;border-radius:99px;font-weight:800;font-family:inherit;cursor:pointer;box-shadow:inset 0 0 0 1.5px #dfe3d6;transition:all .22s;display:flex;gap:7px;align-items:center}
 .tr-chips button em{font-style:normal;background:#eef1e6;border-radius:99px;padding:1px 8px;font-size:12px;transition:all .22s}
 .tr-chips button:hover{transform:translateY(-2px)}.tr-chips button.on{background:#0b0d0a;color:#c4f019;box-shadow:none}.tr-chips button.on em{background:#c4f019;color:#0b0d0a}
-.tr-tools{display:flex;gap:8px;flex-wrap:wrap}.tr-tools input{min-width:190px}
+.tr-tools{display:flex;gap:8px;flex-wrap:wrap}.tr-tools{align-items:center}.tr-tools input,.tr-tools select{width:auto!important;min-width:150px;margin:0!important}.tr-bar{flex-wrap:wrap}.tr-chips{flex:1}
 .tr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
 .tr-c{background:#fff;border-radius:14px;overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 1px 0 #e3e7da,0 6px 18px rgba(11,13,10,.06);animation:trCard .55s cubic-bezier(.2,.9,.3,1) both;transition:transform .25s,box-shadow .25s,outline-color .2s;outline:2.5px solid transparent}
 .tr-c:hover{transform:translateY(-4px);box-shadow:0 12px 30px rgba(11,13,10,.14)}
