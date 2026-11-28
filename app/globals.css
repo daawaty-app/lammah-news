@@ -234,3 +234,4 @@ body,.card,.tick,.hdr{transition:background-color .25s,color .25s}
 @media(max-width:560px){.aib{padding:0;width:46px;height:46px;border-radius:50%;font-size:0;bottom:14px}.aib:before{content:"✦";font-size:20px}.aip{bottom:68px}}
 
 .img-cr{font-size:11px;color:var(--muted);padding:6px 2px 0;line-height:1.5}.img-cr a{color:inherit;text-decoration:underline}
+.src-line{font-size:12px;color:var(--muted);margin:14px 0}.src-line a{color:inherit;text-decoration:underline}
