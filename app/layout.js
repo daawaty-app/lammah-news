@@ -1,7 +1,7 @@
 import './globals.css';
 import Link from 'next/link';
 import { getSettings, getCats, publishedArticles, siteUrl, fmtDate } from '@/lib/data';
-import { Fx, NavToggle, SearchForm, ThemeToggle, AiChat } from '@/components/Client';
+import { Fx, MainNav, Weather, SearchForm, ThemeToggle, AiChat } from '@/components/Client';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,7 +42,9 @@ export default async function Root({ children }) {
   const tick = s.tickerOn ? (s.tickerCustom ? s.tickerCustom.split('\n').filter(Boolean).map((t) => ({ t })) : breaking.map((a) => ({ t: a.title, h: `/article/${a.slug}` }))) : [];
   const css = `:root{--primary:${s.c_primary};--dark:${s.c_dark};--link:${s.c_link};--bg:${s.c_bg};--text:${s.c_text};--muted:${s.c_muted};--card:${s.c_card};--line:${s.c_line};--breaking:${s.c_breaking};--font:'${s.font}'}[data-theme=dark]{--bg:${s.d_bg};--text:${s.d_text};--muted:${s.d_muted};--card:${s.d_card};--line:${s.d_line};--link:${s.c_primary};--rule:#3a4132}`;
   const soc = Object.entries({ ...s.social, tiktok: (s.social || {}).tiktok || 'https://www.tiktok.com/@bylammahh', facebook: (s.social || {}).facebook || 'https://www.facebook.com/share/1A4K7hhKrx/' }).filter(([k, v]) => v && IC[k]);
-  const menuCats = s.menuCats ? cats.slice(0, 6) : [];
+  const top = (s.menu || []).filter((m) => !String(m.href).startsWith('/p/'));
+  const moreM = (s.menu || []).filter((m) => String(m.href).startsWith('/p/')).concat([{ label: 'سياسة الخصوصية', href: '/p/privacy' }]);
+  const navItems = [...top.slice(0, 1), { label: 'الأقسام', kids: cats.map((c) => ({ label: c.name, href: `/category/${c.slug}` })) }, ...cats.slice(0, 3).map((c) => ({ label: c.name, href: `/category/${c.slug}` })), ...top.slice(1), { label: 'المزيد', kids: moreM }];
   return (
     <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>
@@ -54,18 +56,15 @@ export default async function Root({ children }) {
       </head>
       <body>
         <div className="strip"><div className="w">
-          <span>{fmtDate(Date.now())}</span>
+          <div className="sl"><span>{fmtDate(Date.now())}</span><Weather /></div>
           <div className="soc"><SocIcons items={soc} /></div>
         </div></div>
         <header className="hdr"><div className="w">
           <Link href="/" className="logo"><img src={s.logo || '/logo.png'} alt={s.name} /></Link>
-          <NavToggle>
-            {s.menu.map((m, i) => <Link key={i} href={m.href}>{m.label}</Link>)}
-            {menuCats.map((c) => <Link key={c.id} href={`/category/${c.slug}`}>{c.name}</Link>)}
-          </NavToggle>
           <SearchForm />
           <ThemeToggle />
         </div></header>
+        <MainNav items={navItems} />
         {tick.length > 0 && (
           <div className="tick"><div className="w"><b>{s.tickerLabel}</b>
             <div className="tk"><div>{[...tick, ...tick].map((x, i) => x.h ? <Link key={i} href={x.h}>{x.t}</Link> : <span key={i} style={{ fontWeight: 700, fontSize: 14 }}>{x.t}</span>)}</div></div>

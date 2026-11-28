@@ -140,3 +140,32 @@ export function AiChat({ name, greeting }) {
     </div>)}
   </>);
 }
+
+export function Weather() {
+  const [t, setT] = useState(null);
+  useEffect(() => { fetch('https://api.open-meteo.com/v1/forecast?latitude=30.04&longitude=31.24&current=temperature_2m').then((r) => r.json()).then((j) => setT(Math.round(j.current.temperature_2m))).catch(() => {}); }, []);
+  return <span className="wx">القاهرة{t !== null && <b dir="ltr"> {t}°C</b>}</span>;
+}
+
+export function MainNav({ items, more }) {
+  const [o, setO] = useState(false);
+  const p = usePathname();
+  useEffect(() => setO(false), [p]);
+  const on = (h) => (h === '/' ? p === '/' : p === h || p.startsWith(h + '/'));
+  return (<div className="nvr"><div className="w nvw">
+    <button className="burger" aria-label="القائمة" onClick={() => setO(!o)}>{o ? '✕' : '☰'}<span>القائمة</span></button>
+    <nav className={'nav2' + (o ? ' open' : '')}>
+      {items.map((it) => it.kids ? (
+        <div key={it.label} className={'dd' + (it.kids.some((k) => on(k.href)) ? ' on' : '')}>
+          <button type="button" className="ddb">{it.label}<i /></button>
+          <div className="ddm">{it.kids.map((k) => <Link key={k.href} href={k.href}>{k.label}</Link>)}</div>
+        </div>
+      ) : <Link key={it.href} href={it.href} className={on(it.href) ? 'on' : ''}>{it.label}</Link>)}
+    </nav>
+    <div className="acts">
+      <Link href="/category/trend" className="ab trd">ترند</Link>
+      <Link href="/news" className="ab brk">عاجل</Link>
+      <Link href="/matches" className="ab liv"><span />مباشر</Link>
+    </div>
+  </div></div>);
+}
