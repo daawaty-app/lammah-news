@@ -74,17 +74,25 @@ export default async function Root({ children }) {
         {s.adTop ? <div className="w" style={{ padding: '14px 20px' }} dangerouslySetInnerHTML={{ __html: s.adTop }} /> : null}
         <main>{children}</main>
         <Analytics />
-        <footer className="ft"><div className="w">
-          <div><img src={s.logo || '/logo.png'} alt={s.name} /><p>{s.footerText}</p>
-            {(s.email || s.phone) && <p>{s.email} {s.phone}</p>}
-            <div className="soc" style={{ display: 'flex', gap: 6, marginTop: 10 }}><SocIcons items={soc} /></div>
+        <footer className="ft2">
+          <div className="ftop"><div className="w"><Link href="/"><img src={s.logo || '/logo.png'} alt={s.name} /></Link></div></div>
+          <div className="w fbody">
+            <nav className="flinks" aria-label="روابط الموقع">
+              <Link href="/p/identity">هويتنا</Link>
+              <Link href="/p/terms">الشروط والأحكام</Link>
+              <Link href="/p/team">فريق لماح</Link>
+              <Link href="/p/privacy">سياسة الخصوصية</Link>
+              <Link href="/p/platforms">منصاتنا</Link>
+              <Link href="/p/jobs">الوظائف</Link>
+              <Link href="/p/contact">تواصل معنا</Link>
+              <a href="#follow">التواصل الاجتماعي</a>
+            </nav>
+            <h5 id="follow">تابعونا على</h5>
+            <div className="fsoc"><SocIcons items={soc} /></div>
+            <p className="fdesc">{s.footerText}</p>
+            <div className="cp">© {new Date().getFullYear()} {s.name}. {s.copyright}</div>
           </div>
-          <div><h5>الأقسام</h5>{cats.map((c) => <Link key={c.id} href={`/category/${c.slug}`}>{c.name}</Link>)}</div>
-          <div><h5>الموقع</h5>
-            <Link href="/news">آخر الأخبار</Link><Link href="/p/about">من نحن</Link><Link href="/p/contact">تواصل معنا</Link><Link href="/p/privacy">سياسة الخصوصية</Link><Link href="/p/terms">الشروط والأحكام</Link><a href="/rss.xml">RSS</a>
-          </div>
-          <div className="cp">© {new Date().getFullYear()} {s.name}. {s.copyright}</div>
-        </div></footer>
+        </footer>
         {s.aiOn && <AiChat name={s.aiName} greeting={s.aiGreeting} />}
         <Fx />
       </body>

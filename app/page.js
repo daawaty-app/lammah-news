@@ -49,7 +49,7 @@ export default async function Home() {
         ))}
       </div>
     </div></section>
-    {(<section className="mwrap"><div className="w"><div className="mwh"><b>مباريات اليوم</b><Link href="/matches">كل المباريات ←</Link></div>{ms.length ? <MatchesWidget initial={ms} /> : <p style={{ padding: '14px 0', color: '#777' }}>لا توجد مباريات اليوم في البطولات المتابعة. المباريات القادمة في صفحة المباريات.</p>}</div></section>)}
+    {(<section className="mwrap"><div className="w"><SecHead title="مباريات اليوم" href="/matches" bar />{ms.length ? <MatchesWidget initial={ms} /> : <p style={{ padding: '14px 0', color: '#777' }}>لا توجد مباريات اليوم في البطولات المتابعة. المباريات القادمة في صفحة المباريات.</p>}</div></section>)}
     {false && (
       <section className="stats"><div className="w">
         <div className="rv"><b data-count={arts.length}>0</b><span>مقال منشور</span></div>
@@ -60,7 +60,7 @@ export default async function Home() {
     )}
     <section className="sec"><div className="w cols">
       <div>
-        <SecHead title="آخر الأخبار" href="/news" />
+        <SecHead title="آخر الأخبار" href="/news" bar />
         <div className="rows">{latest.map((a) => <Row key={a.id} a={a} cats={cats} />)}</div>
       </div>
       <aside>
