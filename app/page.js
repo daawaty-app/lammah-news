@@ -34,7 +34,7 @@ export default async function Home() {
       </div>
     </div></section>
     {s.matchesOn && ms.length > 0 && (<section className="mwrap"><div className="w"><div className="mwh"><b>مباريات اليوم</b><Link href="/matches">كل المباريات ←</Link></div><MatchesWidget initial={ms} /></div></section>)}
-    {s.statsOn && (
+    {false && (
       <section className="stats"><div className="w">
         <div className="rv"><b data-count={arts.length}>0</b><span>مقال منشور</span></div>
         <div className="rv"><b data-count={cats.length}>0</b><span>قسم</span></div>
