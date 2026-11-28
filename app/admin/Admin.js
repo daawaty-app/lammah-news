@@ -50,7 +50,9 @@ function Panel() {
   const unread = d.msgs.filter((m) => !m.read).length;
   const T0 = [['dash', 'الرئيسية'], ['articles', 'المقالات'], ['cats', 'الأقسام'], ['authors', 'الكتّاب'], ['media', 'مكتبة الصور'], ['pages', 'الصفحات'], ['menu', 'القائمة والرئيسية'], ['look', 'الشكل والألوان'], ['site', 'إعدادات الموقع'], ['subs', `المشتركون (${d.subs.length})`], ['msgs', `الرسائل${unread ? ` (${unread})` : ''}`], ['backup', 'نسخ احتياطي']];
   const owner = d.role === 'owner';
-  const T = owner ? [...T0, ['users', 'المستخدمون']] : T0.filter((x) => ['dash', 'articles', 'media'].includes(x[0]));
+  const P = (x) => owner || (d.perms || []).includes(x);
+  const vis = { dash: 1, articles: P('articles.write') || P('articles.editAll'), cats: P('taxonomy'), authors: P('taxonomy'), media: P('media'), pages: P('pages'), menu: P('settings'), look: P('settings'), site: P('settings'), subs: P('inbox'), msgs: P('inbox'), backup: P('backup') };
+  const T = owner ? [...T0, ['users', 'المستخدمون والأدوار']] : T0.filter((x) => vis[x[0]]);
   const ctx = { d, load, say, setEdit, setTab };
   return (<div className="shell">
     <aside className={'sd' + (nav ? ' o' : '')}>
@@ -60,7 +62,7 @@ function Panel() {
     </aside>
     <section className="mn">
       <div className="tb"><button className="b bg" onClick={() => setNav(!nav)}>☰</button><b>{edit ? 'محرر المقال' : T.find((x) => x[0] === tab)?.[1]}</b>
-        <button className="b pri" onClick={() => setEdit({ id: '' })}>+ مقال جديد</button></div>
+        <button className="b pri" onClick={() => setEdit({ id: '' })} style={P('articles.write') || P('articles.editAll') ? {} : { display: 'none' }}>+ مقال جديد</button></div>
       {!d.persistent && <div className="warn">التخزين مؤقت حاليًا (قاعدة البيانات لسه متوصلتش). أي تعديل ممكن يضيع.</div>}
       <div className="ct">
         {edit ? <Editor {...ctx} edit={edit} /> :
@@ -378,22 +380,42 @@ details{background:#fff;padding:12px;margin-top:12px}summary{cursor:pointer;font
 `;
 
 
+const PERMS = [['articles.write', 'كتابة مقالات (مقالاته هو فقط)'], ['articles.editAll', 'تعديل مقالات الآخرين'], ['articles.delete', 'حذف مقالات'], ['articles.publish', 'نشر وجدولة وعاجل ومميز'], ['media', 'رفع وحذف الصور'], ['taxonomy', 'الأقسام والكتّاب'], ['pages', 'الصفحات'], ['settings', 'الإعدادات والشكل والقوائم'], ['inbox', 'المشتركون والرسائل'], ['backup', 'نسخ احتياطي واستيراد']];
+const TEMPLATES = { 'مدير': PERMS.map((x) => x[0]), 'محرر': ['articles.write', 'articles.editAll', 'articles.delete', 'articles.publish', 'media'], 'كاتب': ['articles.write', 'media'] };
+
 function Users({ say }) {
-  const [list, setList] = useState([]); const [f, setF] = useState({ user: '', name: '', password: '' });
-  const ld = useCallback(async () => { const j = await api('users.list'); if (j.ok) setList(j.users); }, []);
+  const [list, setList] = useState([]); const [roles, setRoles] = useState([]);
+  const [f, setF] = useState({ user: '', name: '', password: '', role: '' }); const [r, setR] = useState({ id: '', name: '', perms: [] });
+  const ld = useCallback(async () => { const j = await api('users.list'); if (j.ok) { setList(j.users); setRoles(j.roles); } }, []);
   useEffect(() => { ld(); }, [ld]);
-  async function add(e) { e.preventDefault(); const j = await api('users.save', f); if (j.ok) { say('تم حفظ المحرر'); setF({ user: '', name: '', password: '' }); ld(); } else say(j.error); }
+  async function addU(e) { e.preventDefault(); const j = await api('users.save', f); if (j.ok) { say('تم حفظ الحساب'); setF({ user: '', name: '', password: '', role: f.role }); ld(); } else say(j.error); }
+  async function saveR(e) { e.preventDefault(); const j = await api('roles.save', r); if (j.ok) { say('تم حفظ الدور'); setR({ id: '', name: '', perms: [] }); ld(); } else say(j.error); }
+  const tog = (k) => setR({ ...r, perms: r.perms.includes(k) ? r.perms.filter((x) => x !== k) : [...r.perms, k] });
   return (<div>
-    <p>المحررون يقدروا يكتبوا ويعدلوا المقالات ويرفعوا صور فقط. باقي اللوحة للمالك. لتغيير باسورد محرر احفظه من جديد بنفس الاسم.</p>
-    <form onSubmit={add} style={{ display: 'grid', gap: 8, maxWidth: 420 }}>
-      <input placeholder="اسم المستخدم (انجليزي)" value={f.user} onChange={(x) => setF({ ...f, user: x.target.value })} />
-      <input placeholder="الاسم الظاهر" value={f.name} onChange={(x) => setF({ ...f, name: x.target.value })} />
-      <input type="password" autoComplete="new-password" placeholder="الباسورد (8 حروف على الأقل)" value={f.password} onChange={(x) => setF({ ...f, password: x.target.value })} />
-      <button className="b pri">إضافة / تحديث محرر</button>
-    </form>
-    <h3>المحررون</h3>
-    {list.length === 0 && <p>لا يوجد محررون.</p>}
-    {list.map((u) => (<div key={u.user} style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '6px 0' }}><b>{u.user}</b><span>{u.name}</span>
-      <button className="b" onClick={async () => { if (confirm('حذف ' + u.user + '؟')) { await api('users.delete', { user: u.user }); ld(); } }}>حذف</button></div>))}
+    <div className="bx"><h3>الأدوار</h3>
+      <p>أنت (المالك) عندك كل الصلاحيات دايمًا. اعمل دور واختار صلاحياته بنفسك، وتقدر تبدأ من قالب جاهز وتعدله.</p>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>{Object.entries(TEMPLATES).map(([n, p]) => <button key={n} type="button" className="b" onClick={() => setR({ id: '', name: n, perms: p })}>قالب: {n}</button>)}</div>
+      <form onSubmit={saveR} style={{ display: 'grid', gap: 6, maxWidth: 460 }}>
+        <input placeholder="اسم الدور" value={r.name} onChange={(x) => setR({ ...r, name: x.target.value })} />
+        {PERMS.map(([k, l]) => <label key={k} style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={r.perms.includes(k)} onChange={() => tog(k)} />{l}</label>)}
+        <button className="b pri">{r.id ? 'تحديث الدور' : 'حفظ الدور'}</button>
+      </form>
+      {roles.map((x) => (<div key={x.id} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '6px 0', flexWrap: 'wrap' }}><b>{x.name}</b><span style={{ fontSize: 13 }}>{(x.perms || []).map((k) => PERMS.find((p) => p[0] === k)?.[1]).join('، ') || 'بدون صلاحيات'}</span>
+        <button className="b" onClick={() => setR({ id: x.id, name: x.name, perms: x.perms || [] })}>تعديل</button>
+        <button className="b" onClick={async () => { if (!confirm('حذف الدور؟')) return; const j = await api('roles.delete', { id: x.id }); if (!j.ok) say(j.error); ld(); }}>حذف</button></div>))}
+    </div>
+    <div className="bx"><h3>الحسابات</h3>
+      <p>اكتب الباسورد بنفسك لكل حساب. لتغيير الباسورد احفظ نفس اسم المستخدم من جديد (سيبه فاضي لو مش عايز تغيّره).</p>
+      <form onSubmit={addU} style={{ display: 'grid', gap: 8, maxWidth: 420 }}>
+        <input placeholder="اسم المستخدم (انجليزي)" value={f.user} onChange={(x) => setF({ ...f, user: x.target.value })} />
+        <input placeholder="الاسم الظاهر" value={f.name} onChange={(x) => setF({ ...f, name: x.target.value })} />
+        <input type="password" autoComplete="new-password" placeholder="الباسورد (8 حروف على الأقل)" value={f.password} onChange={(x) => setF({ ...f, password: x.target.value })} />
+        <select value={f.role} onChange={(x) => setF({ ...f, role: x.target.value })}><option value="">اختار الدور</option>{roles.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+        <button className="b pri">حفظ الحساب</button>
+      </form>
+      {list.length === 0 && <p>لا توجد حسابات.</p>}
+      {list.map((u) => (<div key={u.user} style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '6px 0' }}><b>{u.user}</b><span>{u.name}</span><span>{roles.find((x) => x.id === u.role)?.name || 'بدون دور'}</span>
+        <button className="b" onClick={async () => { if (confirm('حذف ' + u.user + '؟')) { await api('users.delete', { user: u.user }); ld(); } }}>حذف</button></div>))}
+    </div>
   </div>);
 }

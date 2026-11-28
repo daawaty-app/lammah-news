@@ -28,31 +28,59 @@ export async function POST(req, { params }) {
   if (action === 'logout') { ck.delete('lm_admin'); return Response.json({ ok: true }); }
   const me = checkToken(ck.get('lm_admin')?.value);
   if (!me) return bad('غير مصرح', 401);
+  let perms = null; let roleName = 'المالك';
   if (me.role === 'editor') {
-    const users = await hgetall('lm:users');
-    if (!users[me.user]) { ck.delete('lm_admin'); return bad('غير مصرح', 401); }
-    if (!['bootstrap', 'article.get', 'article.save', 'article.delete', 'article.bulk', 'media.upload', 'stats', 'me.password'].includes(action)) return bad('الصلاحية للمالك فقط', 403);
+    const u = J((await hgetall('lm:users'))[me.user]);
+    const r = u && J((await hgetall('lm:roles'))[u.role]);
+    if (!u || !r) { ck.delete('lm_admin'); return bad('غير مصرح', 401); }
+    perms = new Set(r.perms || []); roleName = r.name;
+    const need = {
+      'article.get': ['articles.write', 'articles.editAll'], 'article.save': ['articles.write', 'articles.editAll'], 'article.delete': ['articles.delete'], 'article.bulk': ['articles.publish'],
+      'media.upload': ['media'], 'media.delete': ['media'], 'cats.save': ['taxonomy'], 'authors.save': ['taxonomy'], 'pages.save': ['pages'], 'settings.save': ['settings'],
+      'subs.delete': ['inbox'], 'msgs.update': ['inbox'], 'msgs.delete': ['inbox'], 'export': ['backup'], 'import': ['backup'], 'reset.samples': ['backup'],
+    };
+    if (['bootstrap', 'stats'].includes(action)) { /* any account */ }
+    else if (!need[action] || !need[action].some((x) => perms.has(x))) return bad('ليس لديك صلاحية لهذا الإجراء', 403);
   }
+  const can = (x) => !perms || perms.has(x);
   const ok = (x = {}) => Response.json({ ok: true, ...x });
 
   switch (action) {
     case 'bootstrap': {
       const [settings, cats, authors, pages, arts, subs, msgs, media] = await Promise.all([D.getSettings(), D.getCats(), D.getAuthors(), D.getPages(), D.allArticles(), D.subscribers(), D.messages(), hgetall('lm:media')]);
-      return ok({ role: me.role, me: me.user, persistent, settings, cats, authors, pages, articles: arts.map(D.stripBody).sort((a, b) => b.updatedAt - a.updatedAt), subs: me.role === 'owner' ? subs : [], msgs: me.role === 'owner' ? msgs : [], media: Object.values(media).map(J).filter(Boolean).sort((a, b) => b.at - a.at) });
+      return ok({ role: me.role, me: me.user, roleName, perms: perms ? [...perms] : null, persistent, settings, cats, authors, pages, articles: arts.filter((x) => can('articles.editAll') || x.createdBy === me.user || !perms).map(D.stripBody).sort((a, b) => b.updatedAt - a.updatedAt), subs: can('inbox') ? subs : [], msgs: can('inbox') ? msgs : [], media: Object.values(media).map(J).filter(Boolean).sort((a, b) => b.at - a.at) });
     }
-    case 'users.list': { const u = await hgetall('lm:users'); return ok({ users: Object.entries(u).map(([k, v]) => ({ user: k, name: (J(v) || {}).name || k, at: (J(v) || {}).at })) }); }
+    case 'users.list': { const u = await hgetall('lm:users'); return ok({ users: Object.entries(u).map(([k, v]) => ({ user: k, name: (J(v) || {}).name || k, role: (J(v) || {}).role, at: (J(v) || {}).at })), roles: Object.entries(await hgetall('lm:roles')).map(([k, v]) => ({ id: k, ...J(v) })) }); }
     case 'users.save': {
+      if (me.role !== 'owner') return bad('للمالك فقط', 403);
       const un = String(b.user || '').trim().toLowerCase(); const pw = String(b.password || '');
       if (!/^[a-z0-9_.-]{3,30}$/.test(un) || ['owner', 'admin'].includes(un)) return bad('اسم المستخدم: حروف انجليزي وأرقام 3-30، ومش owner/admin');
-      if (pw.length < 8) return bad('الباسورد 8 حروف على الأقل');
-      const salt = crypto.randomBytes(16).toString('hex');
-      await hset('lm:users', un, JSON.stringify({ name: b.name || un, salt, hash: hashPw(pw, salt), role: 'editor', at: Date.now() })); return ok();
+      const roles = await hgetall('lm:roles'); if (!roles[b.role]) return bad('اختار دور');
+      const ex = J((await hgetall('lm:users'))[un]);
+      if (!ex && pw.length < 8) return bad('الباسورد 8 حروف على الأقل');
+      if (pw && pw.length < 8) return bad('الباسورد 8 حروف على الأقل');
+      let salt = ex?.salt, hash = ex?.hash; if (pw) { salt = crypto.randomBytes(16).toString('hex'); hash = hashPw(pw, salt); }
+      await hset('lm:users', un, JSON.stringify({ name: b.name || un, role: b.role, salt, hash, at: ex?.at || Date.now() })); return ok();
     }
-    case 'users.delete': await hdel('lm:users', String(b.user)); return ok();
-    case 'article.get': { const l = await D.allArticles(); const a = l.find((x) => x.id === b.id); return a ? ok({ article: a }) : bad('مش موجود', 404); }
+    case 'users.delete': if (me.role !== 'owner') return bad('للمالك فقط', 403); await hdel('lm:users', String(b.user)); return ok();
+    case 'roles.save': {
+      if (me.role !== 'owner') return bad('للمالك فقط', 403);
+      const name = String(b.name || '').trim(); if (!name) return bad('اسم الدور مطلوب');
+      const ALL = ['articles.write', 'articles.editAll', 'articles.delete', 'articles.publish', 'media', 'taxonomy', 'pages', 'settings', 'inbox', 'backup'];
+      const id = b.id && /^[a-z0-9]+$/.test(b.id) ? b.id : D.rid();
+      await hset('lm:roles', id, JSON.stringify({ name, perms: (b.perms || []).filter((x) => ALL.includes(x)) })); return ok({ id });
+    }
+    case 'roles.delete': {
+      if (me.role !== 'owner') return bad('للمالك فقط', 403);
+      const us = Object.values(await hgetall('lm:users')).map(J).filter(Boolean);
+      if (us.some((u) => u.role === b.id)) return bad('فيه حسابات على الدور ده، غيّر دورهم الأول');
+      await hdel('lm:roles', String(b.id)); return ok();
+    }
+    case 'article.get': { const l = await D.allArticles(); const a = l.find((x) => x.id === b.id); if (a && perms && !can('articles.editAll') && a.createdBy !== me.user) return bad('مش مقالك', 403); return a ? ok({ article: a }) : bad('مش موجود', 404); }
     case 'article.save': {
       const a = b.article || {}; if (!a.title?.trim()) return bad('العنوان مطلوب');
       const all = await D.allArticles(); const old = all.find((x) => x.id === a.id);
+      if (old && perms && !can('articles.editAll') && old.createdBy !== me.user) return bad('مش مقالك', 403);
       const id = old ? old.id : D.rid();
       let slug = a.slug?.trim() ? D.slugify(a.slug) : D.slugify(a.title);
       if (all.some((x) => x.slug === slug && x.id !== id)) slug += '-' + id.slice(0, 4);
@@ -64,13 +92,15 @@ export async function POST(req, { params }) {
         seoTitle: a.seoTitle || '', seoDesc: a.seoDesc || '', sample: false,
         publishedAt: a.publishedAt ? Number(a.publishedAt) : (old?.publishedAt || now), updatedAt: now,
       };
+      out.createdBy = old?.createdBy || (perms ? me.user : 'owner');
+      if (perms && !can('articles.publish')) { out.status = old ? old.status : 'draft'; out.featured = old ? !!old.featured : false; out.breaking = old ? !!old.breaking : false; }
       if (out.status === 'published' && (!old || old.status === 'draft') && !a.publishedAt) out.publishedAt = now;
       await D.saveArticle(out); return ok({ id, slug });
     }
-    case 'article.delete': for (const id of [].concat(b.ids || b.id)) await D.deleteArticle(id); return ok();
+    case 'article.delete': { const all = await D.allArticles(); for (const id of [].concat(b.ids || b.id)) { const a = all.find((x) => x.id === id); if (perms && a && !can('articles.editAll') && a.createdBy !== me.user) continue; await D.deleteArticle(id); } return ok(); }
     case 'article.bulk': {
       const all = await D.allArticles();
-      for (const id of b.ids || []) { const a = all.find((x) => x.id === id); if (!a) continue; await D.saveArticle({ ...a, status: b.status, updatedAt: Date.now(), publishedAt: b.status === 'published' && a.status === 'draft' ? Date.now() : a.publishedAt }); }
+      for (const id of b.ids || []) { const a = all.find((x) => x.id === id); if (!a) continue; if (perms && !can('articles.editAll') && a.createdBy !== me.user) continue; await D.saveArticle({ ...a, status: b.status, updatedAt: Date.now(), publishedAt: b.status === 'published' && a.status === 'draft' ? Date.now() : a.publishedAt }); }
       return ok();
     }
     case 'settings.save': { const cur = await D.getSettings(); await D.saveSettings({ ...cur, ...b.settings }); return ok(); }
