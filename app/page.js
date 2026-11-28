@@ -26,7 +26,7 @@ export default async function Home() {
   return (<>
     <section className="sec"><div className="w hero">
       <Link href={`/article/${lead.slug}`} className="lead rv">
-        <Thumb a={lead} />
+        <Thumb a={lead} w={1080} />
         <div className="ov"><CatTag cats={cats} id={lead.category} /><h1>{lead.title}</h1><p>{lead.excerpt}</p></div>
       </Link>
       <div className="side">
