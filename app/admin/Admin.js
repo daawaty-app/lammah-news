@@ -129,7 +129,7 @@ function ImagePicker({ d, load, value, onChange, say }) {
 
 function Editor({ d, load, say, edit, setEdit }) {
   const blank = { title: '', slug: '', excerpt: '', body: '', category: d.cats[0]?.id || 'news', author: d.authors[0]?.id || 'lammah', tags: [], image: '', status: 'draft', featured: false, breaking: false, seoTitle: '', seoDesc: '', publishedAt: 0 };
-  const [a, setA] = useState(edit.id ? null : blank); const [prev, setPrev] = useState(false); const [busy, setBusy] = useState(false); const ta = useRef();
+  const [a, setA] = useState(edit.id ? null : blank); const [prev, setPrev] = useState(false); const [busy, setBusy] = useState(false); const ta = useRef(); const fileRef = useRef();
   useEffect(() => { if (edit.id) api('article.get', { id: edit.id }).then((j) => j.ok && setA(j.article)); }, [edit.id]);
   if (!a) return <p>جاري التحميل...</p>;
   const S = (k, v) => setA((x) => ({ ...x, [k]: v }));
@@ -146,7 +146,6 @@ function Editor({ d, load, say, edit, setEdit }) {
     if (!j.ok) return say(j.error); await load(); say('تم الحفظ'); if (!a.id) setA({ ...art, id: j.id, slug: j.slug }); else setA({ ...art, slug: j.slug });
   }
   async function del() { if (!confirm('حذف المقال نهائيًا؟')) return; await api('article.delete', { id: a.id }); await load(); setEdit(null); say('تم الحذف'); }
-  const fileRef = useRef();
   return (<div className="ed">
     <div className="edm">
       <input className="ti" placeholder="عنوان المقال" value={a.title} onChange={(e) => S('title', e.target.value)} />
