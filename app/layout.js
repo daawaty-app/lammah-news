@@ -42,9 +42,8 @@ export default async function Root({ children }) {
   const tick = s.tickerOn ? (s.tickerCustom ? s.tickerCustom.split('\n').filter(Boolean).map((t) => ({ t })) : breaking.map((a) => ({ t: a.title, h: `/article/${a.slug}` }))) : [];
   const css = `:root{--primary:${s.c_primary};--dark:${s.c_dark};--link:${s.c_link};--bg:${s.c_bg};--text:${s.c_text};--muted:${s.c_muted};--card:${s.c_card};--line:${s.c_line};--breaking:${s.c_breaking};--font:'${s.font}'}[data-theme=dark]{--bg:${s.d_bg};--text:${s.d_text};--muted:${s.d_muted};--card:${s.d_card};--line:${s.d_line};--link:${s.c_primary};--rule:#3a4132}`;
   const soc = Object.entries({ ...s.social, tiktok: (s.social || {}).tiktok || 'https://www.tiktok.com/@bylammahh', facebook: (s.social || {}).facebook || 'https://www.facebook.com/share/1A4K7hhKrx/' }).filter(([k, v]) => v && IC[k]);
-  const top = (s.menu || []).filter((m) => !String(m.href).startsWith('/p/'));
-  const moreM = (s.menu || []).filter((m) => String(m.href).startsWith('/p/')).concat([{ label: 'سياسة الخصوصية', href: '/p/privacy' }]);
-  const navItems = [...top.slice(0, 1), { label: 'الأقسام', kids: cats.map((c) => ({ label: c.name, href: `/category/${c.slug}` })) }, ...cats.slice(0, 3).map((c) => ({ label: c.name, href: `/category/${c.slug}` })), ...top.slice(1), { label: 'المزيد', kids: moreM }];
+  const rest = (s.menu || []).filter((m) => m.href !== '/');
+  const navItems = [{ label: 'الرئيسية', href: '/' }, ...cats.map((c) => ({ label: c.name, href: `/category/${c.slug}` })), { label: 'المزيد', kids: [...rest, { label: 'سياسة الخصوصية', href: '/p/privacy' }].filter((m, i, arr) => arr.findIndex((x) => x.href === m.href) === i) }];
   return (
     <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>
