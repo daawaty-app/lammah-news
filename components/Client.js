@@ -117,13 +117,15 @@ export function ThemeToggle() {
   return (<button className="tgl" aria-label="تبديل الوضع الليلي" title="الوضع الليلي" onClick={() => { const n = !d; setD(n); document.documentElement.dataset.theme = n ? 'dark' : 'light'; try { localStorage.setItem('lm_theme', n ? 'dark' : 'light'); } catch {} }}>{d ? '☀' : '☾'}</button>);
 }
 
+const CHIPS = ['آخر الأخبار', 'أخبار الرياضة اليوم', 'إيه الترند دلوقتي؟', 'لخّصلي أهم خبر'];
 export function AiChat({ name, greeting }) {
   const [open, setOpen] = useState(false); const [v, setV] = useState(''); const [busy, setBusy] = useState(false);
   const [msgs, setMsgs] = useState([{ role: 'assistant', content: greeting }]);
-  const end = useRef(null);
+  const end = useRef(null); const inp = useRef(null);
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [msgs, open, busy]);
-  async function send(e) {
-    e.preventDefault(); const q = v.trim(); if (!q || busy) return; setV('');
+  useEffect(() => { if (open) setTimeout(() => inp.current?.focus(), 60); const k = (e) => e.key === 'Escape' && setOpen(false); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [open]);
+  async function ask(q) {
+    q = q.trim(); if (!q || busy) return; setV('');
     const next = [...msgs, { role: 'user', content: q }]; setMsgs(next); setBusy(true);
     try {
       const r = await fetch('/api/ai', { method: 'POST', body: JSON.stringify({ messages: next.slice(1) }) }); const j = await r.json();
@@ -131,13 +133,29 @@ export function AiChat({ name, greeting }) {
     } catch { setMsgs([...next, { role: 'assistant', content: 'حصل خطأ في الاتصال' }]); }
     setBusy(false);
   }
+  const fresh = msgs.length === 1;
   return (<>
-    <button className="aib" onClick={() => setOpen(!open)} aria-label={name}>{open ? '✕' : <><span>✦</span> {name}</>}</button>
-    {open && (<div className="aip" role="dialog" aria-label={name}>
-      <div className="aih"><b>✦ {name}</b><small>مساعد ذكي، قد يخطئ</small></div>
-      <div className="aim">{msgs.map((m, i) => (<div key={i} className={'am ' + m.role}><p>{m.content}</p>{m.links?.length > 0 && <div className="al">{m.links.map((l) => <a key={l.href} href={l.href}>{l.title}</a>)}</div>}</div>))}
-        {busy && <div className="am assistant"><p>بيكتب...</p></div>}<div ref={end} /></div>
-      <form className="aif" onSubmit={send}><input value={v} onChange={(e) => setV(e.target.value)} placeholder="اسأل أي حاجة..." maxLength={500} /><button disabled={busy}>إرسال</button></form>
+    <button className={'lai-b' + (open ? ' on' : '')} onClick={() => setOpen(!open)} aria-label={name} aria-expanded={open}>
+      <span className="lai-ic">{open ? <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /></svg> : <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2l2.2 6.3L21 10l-6.8 1.7L12 18l-2.200-6.300L3 10l6.800-1.700L12 2Zm7 12l1 2.800 2.800 1-2.800 1L19 21.600l-1-2.800-2.800-1 2.800-1L19 14Z" /></svg>}</span>
+      {!open && <span className="lai-t">{name}</span>}
+    </button>
+    {open && (<div className="lai-p" role="dialog" aria-label={name}>
+      <div className="lai-h">
+        <span className="lai-av"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2l2.200 6.300L21 10l-6.800 1.700L12 18l-2.200-6.300L3 10l6.800-1.700L12 2Z" /></svg></span>
+        <div className="lai-ti"><b>{name}</b><small><i /> يرد من مقالات لماح · قد يخطئ</small></div>
+        {!fresh && <button className="lai-x" onClick={() => setMsgs([{ role: 'assistant', content: greeting }])} aria-label="محادثة جديدة" title="محادثة جديدة">↺</button>}
+        <button className="lai-x" onClick={() => setOpen(false)} aria-label="إغلاق"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.600" strokeLinecap="round" /></svg></button>
+      </div>
+      <div className="lai-m">
+        {msgs.map((m, i) => (<div key={i} className={'lai-r ' + m.role}><div className="lai-bb"><p>{m.content}</p>{m.links?.length > 0 && <div className="lai-l">{m.links.map((l) => <a key={l.href} href={l.href}>{l.title}</a>)}</div>}</div></div>))}
+        {fresh && <div className="lai-c">{CHIPS.map((c) => <button key={c} onClick={() => ask(c)}>{c}</button>)}</div>}
+        {busy && <div className="lai-r assistant"><div className="lai-bb lai-ty"><i /><i /><i /></div></div>}
+        <div ref={end} />
+      </div>
+      <form className="lai-f" onSubmit={(e) => { e.preventDefault(); ask(v); }}>
+        <input ref={inp} value={v} onChange={(e) => setV(e.target.value)} placeholder="اكتب سؤالك..." maxLength={500} />
+        <button disabled={busy || !v.trim()} aria-label="إرسال"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style={{ transform: 'scaleX(-1)' }}><path d="M3 20.500V3.500L22 12 3 20.500ZM5 17l9.500-5L5 7v4l6 1-6 1v4Z" /></svg></button>
+      </form>
     </div>)}
   </>);
 }
