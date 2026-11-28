@@ -1,11 +1,15 @@
 import Link from 'next/link';
-import { getSettings, getCats, publishedArticles, ago, subscribers } from '@/lib/data';
+import { getSettings, getCats, publishedArticles, ago, subscribers, siteUrl } from '@/lib/data';
 import { Thumb, CatTag, Card, Row, SecHead, MostRead } from '@/components/Parts';
 import { Newsletter } from '@/components/Client';
 import { MatchesWidget } from '@/components/Matches';
 import { getMatches } from '@/lib/matches';
 
 export const dynamic = 'force-dynamic';
+export async function generateMetadata() {
+  const s = await getSettings();
+  return { title: { absolute: s.name + ' | ' + s.tagline }, description: s.description, alternates: { canonical: '/' } };
+}
 export default async function Home() {
   const s = await getSettings(); const cats = await getCats();
   const arts = await publishedArticles();
@@ -26,7 +30,13 @@ export default async function Home() {
   const subs = (await subscribers()).length;
   const ms = await getMatches(s.matchLeagues?.length ? s.matchLeagues : null, 0, 4);
   if (!lead) return <div className="w sec"><p>لا توجد مقالات بعد. ادخل لوحة التحكم وأضف أول مقال.</p></div>;
+  const base = siteUrl();
+  const ld = [
+    { '@context': 'https://schema.org', '@type': 'WebSite', name: 'لماح', alternateName: ['Lammah', 'لماح نيوز'], url: base + '/', inLanguage: 'ar', potentialAction: { '@type': 'SearchAction', target: base + '/search?q={search_term_string}', 'query-input': 'required name=search_term_string' } },
+    { '@context': 'https://schema.org', '@type': 'NewsMediaOrganization', name: 'لماح', alternateName: 'Lammah', url: base + '/', logo: { '@type': 'ImageObject', url: base + '/logo-512.png', width: 512, height: 512 }, sameAs: ['https://www.instagram.com/bylammah', 'https://x.com/bylammah', 'https://www.tiktok.com/@bylammahh', 'https://www.facebook.com/share/1A4K7hhKrx/'] },
+  ];
   return (<>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
     <section className="sec"><div className="w hero">
       <Link href={`/article/${lead.slug}`} className="lead rv">
         <Thumb a={lead} w={1080} />
