@@ -303,3 +303,4 @@ body,.card,.tick,.hdr{transition:background-color .25s,color .25s}
 [data-theme=dark] .share a:hover,[data-theme=dark] .share button:hover{color:#fff}[data-theme=dark] .share button:hover{color:var(--primary)}
 .shtoast{background:#0b0d0a;color:var(--primary);font-weight:800;font-size:13px;padding:6px 12px;border-radius:8px;animation:laiin .2s}
 .art .hero-img{background:none}.art .hero-img img{display:block}.art .hero-img .img-cr{background:none;padding:8px 2px 0}
+.thumb{background:#e9ebe6!important}

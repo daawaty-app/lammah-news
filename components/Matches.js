@@ -6,7 +6,7 @@ const dlabel = (t) => new Intl.DateTimeFormat('ar-EG', { weekday: 'short', day: 
 const num = (n) => (n ?? 0).toLocaleString('ar-EG');
 
 function Team({ t }) {
-  return (<span className="tm">{t.logo ? <img src={t.logo} alt="" loading="lazy" /> : <i />}<b>{t.name}</b></span>);
+  return (<span className="tm">{t.logo ? <img src={t.logo} alt="" /> : <i />}<b>{t.name}</b></span>);
 }
 export function MatchRow({ m }) {
   return (
