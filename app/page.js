@@ -8,10 +8,13 @@ import { getMatches } from '@/lib/matches';
 export default async function Home() {
   const s = await getSettings(); const cats = await getCats();
   const arts = await publishedArticles();
-  const feat = arts.filter((a) => a.featured);
-  const lead = feat[0] || arts[0];
-  const rest = arts.filter((a) => a.id !== lead?.id);
-  const side = [...feat.slice(1), ...rest.filter((a) => !a.featured)].slice(0, 4);
+  // auto-rotate: lead = newest article; side = newest ones from different sections, no same section back to back
+  const lead = arts[0];
+  const pool = arts.slice(1);
+  const side = [];
+  let prev = lead?.category;
+  for (const a of pool) { if (side.length >= 4) break; if (a.category !== prev) { side.push(a); prev = a.category; } }
+  for (const a of pool) { if (side.length >= 4) break; if (!side.includes(a)) side.push(a); }
   const used = new Set([lead?.id, ...side.map((a) => a.id)]);
   const latest = arts.filter((a) => !used.has(a.id)).slice(0, 8);
   const most = [...arts].sort((a, b) => b.views - a.views).slice(0, 6);
