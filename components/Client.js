@@ -191,7 +191,7 @@ export function MainNav({ items, more }) {
     </nav>
     <div className="acts">
       <Link href="/category/trend" className="ab trd">ترند</Link>
-      <Link href="/news" className="ab brk">عاجل</Link>
+      <Link href="/breaking" className="ab brk">عاجل</Link>
       <Link href="/live" className="ab liv"><span />مباشر</Link>
     </div>
   </div></div>);
