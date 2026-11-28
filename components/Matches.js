@@ -50,3 +50,20 @@ export function MatchesWidget({ initial }) {
       <em>{m.state === 'pre' ? hm(m.t) : `${num(m.home.score)} - ${num(m.away.score)}`}{m.state === 'in' && <b className="lv"> مباشر</b>}</em>
     </a>))}</div>);
 }
+
+export function LivePage({ initial }) {
+  const ms = useLive(initial); const today = day(Date.now());
+  const live = ms.filter((m) => m.state === 'in');
+  const up = ms.filter((m) => m.state === 'pre' && day(m.t) === today && m.t > Date.now() - 600000);
+  const done = ms.filter((m) => m.state === 'post' && day(m.t) === today);
+  const grp = (list) => { const g = []; for (const m of list) { let x = g.find((y) => y.id === m.league); if (!x) g.push((x = { id: m.league, name: m.leagueName, items: [] })); x.items.push(m); } return g; };
+  const Sec = ({ title, list, empty }) => (<section style={{ marginBottom: 26 }}>
+    <h2 className="lvh">{title}</h2>
+    {list.length === 0 ? (empty ? <p className="meta" style={{ padding: '14px 0' }}>{empty}</p> : null) : grp(list).map((g) => (<div className="lgb2" key={g.id}><h3>{g.name}</h3>{g.items.map((m) => <MatchRow key={m.id} m={m} />)}</div>))}
+  </section>);
+  return (<>
+    <Sec title="تُلعب الآن" list={live} empty="لا توجد مباريات مباشرة الآن. هتظهر هنا أول ما تبدأ أي مباراة، والصفحة بتتحدث لوحدها كل دقيقة." />
+    <Sec title="مباريات اليوم القادمة" list={up} empty={live.length ? '' : 'لا توجد مباريات قادمة اليوم في البطولات المتابعة.'} />
+    <Sec title="انتهت اليوم" list={done} />
+  </>);
+}

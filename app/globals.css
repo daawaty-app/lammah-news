@@ -261,3 +261,4 @@ body,.card,.tick,.hdr{transition:background-color .25s,color .25s}
  .ddm{display:block;position:static;border:0;box-shadow:none;background:var(--card);padding-inline-start:12px}
 }
 @media(max-width:560px){.sform{display:flex}.sform input{width:120px}.sform .sbtn{padding:8px 10px}.strip .soc{display:flex}.strip .sl{gap:10px;font-size:12px}}
+.lvh{font-size:20px;font-weight:900;margin:0 0 8px;border-inline-start:4px solid #D7263D;padding-inline-start:10px}.lvdot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#D7263D;animation:pulse 1.4s infinite;margin-inline-end:6px}
