@@ -409,7 +409,6 @@ details{background:#fff;padding:12px;margin-top:12px}summary{cursor:pointer;font
 
 .lgw{min-height:100%;display:grid;grid-template-columns:1.7fr 1fr;background:#050605}
 .lgside{display:flex;align-items:center;justify-content:center;background:#050605}.lgside img{width:100%;height:auto;max-height:100%;display:block}
-.lgside{position:relative;overflow:hidden;color:#e9ecdf;padding:44px 48px;display:flex;flex-direction:column;justify-content:space-between;background:#0b0d0a}
 .lgbg i{position:absolute;inset-inline:-20%;height:2px;background:linear-gradient(90deg,transparent,#c4f019,transparent);opacity:.35;top:calc(8% + var(--i)*13%);animation:lgm 7s linear infinite;animation-delay:calc(var(--i)*-1s)}
 @keyframes lgm{0%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
 .lgbrand img{height:56px;position:relative}.lgtxt{position:relative;max-width:420px}.lgtxt h1{font-size:44px;line-height:1.2;margin:0 0 14px;font-weight:900;color:#c4f019;animation:lgu .8s both}
