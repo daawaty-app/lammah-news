@@ -24,7 +24,7 @@ export default async function Home() {
   const secs = cats.map((c) => ({ c, list: arts.filter((a) => a.category === c.id).slice(0, 4) })).filter((x) => x.list.length);
   const totalViews = arts.reduce((n, a) => n + a.views, 0);
   const subs = (await subscribers()).length;
-  const ms = s.matchesOn ? await getMatches(s.matchLeagues?.length ? s.matchLeagues : null, 0, 4) : [];
+  const ms = await getMatches(s.matchLeagues?.length ? s.matchLeagues : null, 0, 4);
   if (!lead) return <div className="w sec"><p>لا توجد مقالات بعد. ادخل لوحة التحكم وأضف أول مقال.</p></div>;
   return (<>
     <section className="sec"><div className="w hero">
@@ -39,7 +39,7 @@ export default async function Home() {
         ))}
       </div>
     </div></section>
-    {s.matchesOn && (<section className="mwrap"><div className="w"><div className="mwh"><b>مباريات اليوم</b><Link href="/matches">كل المباريات ←</Link></div>{ms.length ? <MatchesWidget initial={ms} /> : <p style={{ padding: '14px 0', color: '#777' }}>لا توجد مباريات اليوم في البطولات المتابعة. المباريات القادمة في صفحة المباريات.</p>}</div></section>)}
+    {(<section className="mwrap"><div className="w"><div className="mwh"><b>مباريات اليوم</b><Link href="/matches">كل المباريات ←</Link></div>{ms.length ? <MatchesWidget initial={ms} /> : <p style={{ padding: '14px 0', color: '#777' }}>لا توجد مباريات اليوم في البطولات المتابعة. المباريات القادمة في صفحة المباريات.</p>}</div></section>)}
     {false && (
       <section className="stats"><div className="w">
         <div className="rv"><b data-count={arts.length}>0</b><span>مقال منشور</span></div>
