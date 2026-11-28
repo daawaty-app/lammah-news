@@ -170,7 +170,8 @@ function Editor({ d, load, say, edit, setEdit }) {
       <div className="bx"><h4>النشر</h4>
         <label>الحالة<select value={a.status} onChange={(e) => S('status', e.target.value)}>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         {a.status === 'scheduled' && <label>وقت النشر<input type="datetime-local" value={toLocal(a.publishedAt)} onChange={(e) => S('publishedAt', new Date(e.target.value).getTime())} /></label>}
-        <label className="ck"><input type="checkbox" checked={!!a.featured} onChange={(e) => S('featured', e.target.checked)} />مقال مميز (الصفحة الرئيسية)</label>
+        <label className="ck"><input type="checkbox" checked={!!a.featured} onChange={(e) => S('featured', e.target.checked)} />تثبيت في رأس الرئيسية (ينتهي تلقائيًا)</label>
+        {a.featured && <label>مدة التثبيت (ساعات)<input type="number" min="0.25" step="0.25" value={a.pinHours || 2} onChange={(e) => S('pinHours', e.target.value)} /></label>}
         <label className="ck"><input type="checkbox" checked={!!a.breaking} onChange={(e) => S('breaking', e.target.checked)} />خبر عاجل (الشريط العلوي)</label>
         <div className="fl"><button className="b pri" disabled={busy} onClick={() => save(a.status === 'draft' ? 'published' : a.status)}>{a.status === 'draft' ? 'نشر' : 'حفظ'}</button>
           <button className="b" disabled={busy} onClick={() => save('draft')}>حفظ كمسودة</button></div>

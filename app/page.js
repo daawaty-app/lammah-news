@@ -5,12 +5,15 @@ import { Newsletter } from '@/components/Client';
 import { MatchesWidget } from '@/components/Matches';
 import { getMatches } from '@/lib/matches';
 
+export const revalidate = 60;
 export default async function Home() {
   const s = await getSettings(); const cats = await getCats();
   const arts = await publishedArticles();
   // auto-rotate: lead = newest article; side = newest ones from different sections, no same section back to back
-  const lead = arts[0];
-  const pool = arts.slice(1);
+  const nowT = Date.now();
+  const pins = arts.filter((a) => a.featured && a.pinnedAt && nowT < a.pinnedAt + (a.pinHours || 2) * 3600000).sort((a, b) => b.pinnedAt - a.pinnedAt);
+  const lead = pins[0] || arts[0];
+  const pool = arts.filter((a) => a !== lead);
   const side = [];
   let prev = lead?.category;
   for (const a of pool) { if (side.length >= 4) break; if (a.category !== prev) { side.push(a); prev = a.category; } }

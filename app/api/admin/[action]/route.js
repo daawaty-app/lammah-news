@@ -89,6 +89,7 @@ export async function POST(req, { params }) {
         id, slug, title: a.title.trim(), excerpt: (a.excerpt || '').trim(), body: a.body || '', category: a.category || 'news',
         tags: (a.tags || []).map((t) => String(t).trim()).filter(Boolean), author: a.author || 'lammah', image: a.image || '',
         status: ['draft', 'published', 'scheduled'].includes(a.status) ? a.status : 'draft', featured: !!a.featured, breaking: !!a.breaking,
+        pinHours: Math.max(0.25, Number(a.pinHours) || 2), pinnedAt: a.featured ? ((old && old.featured && old.pinnedAt) ? old.pinnedAt : now) : 0,
         seoTitle: a.seoTitle || '', seoDesc: a.seoDesc || '', sample: false,
         imgCaption: a.imgCaption || '', srcName: a.srcName || '', srcUrl: a.srcUrl || '', imgNote: a.imgNote || '', imgTitle: a.imgTitle || '', imgUrl: a.imgUrl || '', imgAuthor: a.imgAuthor || '', imgLic: a.imgLic || '',
         publishedAt: a.publishedAt ? Number(a.publishedAt) : (old?.publishedAt || now), updatedAt: now,
