@@ -2,6 +2,7 @@ import './globals.css';
 import Link from 'next/link';
 import { getSettings, getCats, publishedArticles, siteUrl, fmtDate } from '@/lib/data';
 import { Fx, MainNav, Weather, SearchForm, ThemeToggle, AiChat } from '@/components/Client';
+import Analytics from '@/components/Analytics';
 
 export const dynamic = 'force-dynamic';
 
@@ -71,6 +72,7 @@ export default async function Root({ children }) {
         )}
         {s.adTop ? <div className="w" style={{ padding: '14px 20px' }} dangerouslySetInnerHTML={{ __html: s.adTop }} /> : null}
         <main>{children}</main>
+        <Analytics />
         <footer className="ft"><div className="w">
           <div><img src={s.logo || '/logo.png'} alt={s.name} /><p>{s.footerText}</p>
             {(s.email || s.phone) && <p>{s.email} {s.phone}</p>}
