@@ -42,13 +42,7 @@ function Login() {
     if (j.ok) location.reload(); else { setE(j.error || 'تعذر الدخول'); setShake((x) => x + 1); setBusy(false); }
   }
   return (<div className="lgw">
-    <div className="lgside">
-      <div className="lgbg" aria-hidden="true">{Array.from({ length: 7 }).map((_, i) => <i key={i} style={{ '--i': i }} />)}</div>
-      <div className="lgbrand"><img src="/logo.png" alt="لماح" /></div>
-      <div className="lgtxt"><h1>عينك بالتفصيلة</h1><p>غرفة التحرير: اكتب، راجع، انشر، وتحكم في فريقك من مكان واحد.</p>
-        <ul><li>صلاحيات لكل دور وحساب</li><li>سجل لكل تعديل يحصل</li><li>نشر وجدولة وعاجل بضغطة</li></ul></div>
-      <div className="lgfoot">© لماح</div>
-    </div>
+    <div className="lgside"><img src="/login-hero.jpg" alt="لماح: عينك عالتفصيلة" /></div>
     <div className="lgmain">
       <form onSubmit={go} className={'lgcard' + (shake ? ' sh' : '')} key={shake}>
         <h2>أهلًا بيك</h2><p className="lgs">سجّل دخولك لإدارة الموقع</p>
@@ -413,7 +407,8 @@ details{background:#fff;padding:12px;margin-top:12px}summary{cursor:pointer;font
 .cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}.cl{display:flex!important;align-items:center;gap:10px}.cl span{flex:1}.cl code{font-size:12px;color:#5f6b76}
 .toast{position:fixed;bottom:20px;inset-inline-start:20px;background:#0b0d0a;color:#c4f019;padding:12px 20px;font-weight:800;z-index:99999}
 
-.lgw{min-height:100%;display:grid;grid-template-columns:1.05fr 1fr;background:#0b0d0a}
+.lgw{min-height:100%;display:grid;grid-template-columns:1.7fr 1fr;background:#050605}
+.lgside{display:flex;align-items:center;justify-content:center;background:#050605}.lgside img{width:100%;height:auto;max-height:100%;display:block}
 .lgside{position:relative;overflow:hidden;color:#e9ecdf;padding:44px 48px;display:flex;flex-direction:column;justify-content:space-between;background:#0b0d0a}
 .lgbg i{position:absolute;inset-inline:-20%;height:2px;background:linear-gradient(90deg,transparent,#c4f019,transparent);opacity:.35;top:calc(8% + var(--i)*13%);animation:lgm 7s linear infinite;animation-delay:calc(var(--i)*-1s)}
 @keyframes lgm{0%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
@@ -445,7 +440,7 @@ details{background:#fff;padding:12px;margin-top:12px}summary{cursor:pointer;font
 .rc{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.rcard{background:#fff;padding:16px;border-top:4px solid #0b0d0a}.rch{display:flex;justify-content:space-between;align-items:center}.rch b{font-size:17px}.rch em{font-style:normal;background:#c4f019;font-size:12px;font-weight:800;padding:2px 8px}.chips{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}
 .uf{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:10px 0;align-items:center}.tw{overflow:auto}.ac{white-space:nowrap}.ac .b{padding:4px 10px;margin-inline-start:4px;font-size:13px}tr.off td{opacity:.55}.mt{color:#5f6b76}
 .mx td,.mx th{text-align:center!important}.mx td:first-child,.mx th:first-child{text-align:right!important}.mx .y{color:#2f6b00;font-weight:900}.mx .n{color:#b3b8ab}
-@media(max-width:900px){.lgw{grid-template-columns:1fr}.lgside{padding:24px;min-height:210px}.lgtxt h1{font-size:28px}.lgtxt ul,.lgtxt p{display:none}.lgmain{padding:20px}}
+@media(max-width:900px){.lgw{grid-template-columns:1fr}.lgside{padding:0;min-height:0}.lgtxt h1{font-size:28px}.lgtxt ul,.lgtxt p{display:none}.lgmain{padding:20px}}
 @media(max-width:900px){.sd{position:fixed;z-index:20;inset-block:0;inset-inline-start:0;transform:translateX(100%);transition:transform .25s}.sd.o{transform:none}.tb .bg{display:block}.ed,.two{grid-template-columns:1fr}.ct{padding:12px}}
 `;
 
