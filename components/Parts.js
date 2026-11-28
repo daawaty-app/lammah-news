@@ -40,7 +40,7 @@ export function Row({ a, cats }) {
     </Link>
   );
 }
-export function SecHead({ title, href, bar = true }) {
+export function SecHead({ title, href, bar = false }) {
   if (bar) return (<div className="shbar rv"><h2>{title}</h2>{href && <Link href={href}><span>تابع المزيد</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></Link>}</div>);
   return (<div className="sh rv"><h2>{title}</h2>{href && <Link href={href}>عرض الكل ←</Link>}</div>);
 }
