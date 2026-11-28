@@ -30,12 +30,13 @@ export default function Admin({ authed }) {
 }
 
 function Login() {
-  const [k, setK] = useState(''); const [e, setE] = useState('');
-  async function go(ev) { ev.preventDefault(); const j = await api('login', { key: k }); if (j.ok) location.reload(); else setE(j.error); }
+  const [k, setK] = useState(''); const [u, setU] = useState(''); const [e, setE] = useState('');
+  async function go(ev) { ev.preventDefault(); const j = await api('login', { key: k, user: u }); if (j.ok) location.reload(); else setE(j.error); }
   return (<div className="lg"><form onSubmit={go} className="lgb">
     <img src="/logo.png" alt="" style={{ height: 60, background: '#0b0d0a', padding: 10 }} />
     <h2>لوحة تحكم لماح</h2>
-    <input type="password" autoFocus placeholder="مفتاح الأدمن" value={k} onChange={(x) => setK(x.target.value)} />
+    <input type="text" autoComplete="username" placeholder="اسم المستخدم (المالك يتركه فاضي)" value={u} onChange={(x) => setU(x.target.value)} />
+    <input type="password" placeholder="مفتاح الأدمن" value={k} onChange={(x) => setK(x.target.value)} />
     <button className="b pri">دخول</button>{e && <div className="er">{e}</div>}
   </form></div>);
 }
@@ -47,7 +48,9 @@ function Panel() {
   const say = (m) => { setToast(m); setTimeout(() => setToast(''), 2600); };
   if (!d) return <div style={{ padding: 40 }}>جاري التحميل...</div>;
   const unread = d.msgs.filter((m) => !m.read).length;
-  const T = [['dash', 'الرئيسية'], ['articles', 'المقالات'], ['cats', 'الأقسام'], ['authors', 'الكتّاب'], ['media', 'مكتبة الصور'], ['pages', 'الصفحات'], ['menu', 'القائمة والرئيسية'], ['look', 'الشكل والألوان'], ['site', 'إعدادات الموقع'], ['subs', `المشتركون (${d.subs.length})`], ['msgs', `الرسائل${unread ? ` (${unread})` : ''}`], ['backup', 'نسخ احتياطي']];
+  const T0 = [['dash', 'الرئيسية'], ['articles', 'المقالات'], ['cats', 'الأقسام'], ['authors', 'الكتّاب'], ['media', 'مكتبة الصور'], ['pages', 'الصفحات'], ['menu', 'القائمة والرئيسية'], ['look', 'الشكل والألوان'], ['site', 'إعدادات الموقع'], ['subs', `المشتركون (${d.subs.length})`], ['msgs', `الرسائل${unread ? ` (${unread})` : ''}`], ['backup', 'نسخ احتياطي']];
+  const owner = d.role === 'owner';
+  const T = owner ? [...T0, ['users', 'المستخدمون']] : T0.filter((x) => ['dash', 'articles', 'media'].includes(x[0]));
   const ctx = { d, load, say, setEdit, setTab };
   return (<div className="shell">
     <aside className={'sd' + (nav ? ' o' : '')}>
@@ -64,7 +67,7 @@ function Panel() {
           tab === 'dash' ? <Dash {...ctx} /> : tab === 'articles' ? <Articles {...ctx} /> : tab === 'cats' ? <Cats {...ctx} /> :
           tab === 'authors' ? <Authors {...ctx} /> : tab === 'media' ? <Media {...ctx} /> : tab === 'pages' ? <Pages {...ctx} /> :
           tab === 'menu' ? <MenuTab {...ctx} /> : tab === 'look' ? <Look {...ctx} /> : tab === 'site' ? <Site {...ctx} /> :
-          tab === 'subs' ? <Subs {...ctx} /> : tab === 'msgs' ? <Msgs {...ctx} /> : <Backup {...ctx} />}
+          tab === 'users' && owner ? <Users {...ctx} /> : tab === 'subs' ? <Subs {...ctx} /> : tab === 'msgs' ? <Msgs {...ctx} /> : <Backup {...ctx} />}
       </div>
     </section>
     {toast && <div className="toast">{toast}</div>}
@@ -373,3 +376,24 @@ details{background:#fff;padding:12px;margin-top:12px}summary{cursor:pointer;font
 .toast{position:fixed;bottom:20px;inset-inline-start:20px;background:#0b0d0a;color:#c4f019;padding:12px 20px;font-weight:800;z-index:99999}
 @media(max-width:900px){.sd{position:fixed;z-index:20;inset-block:0;inset-inline-start:0;transform:translateX(100%);transition:transform .25s}.sd.o{transform:none}.tb .bg{display:block}.ed,.two{grid-template-columns:1fr}.ct{padding:12px}}
 `;
+
+
+function Users({ say }) {
+  const [list, setList] = useState([]); const [f, setF] = useState({ user: '', name: '', password: '' });
+  const ld = useCallback(async () => { const j = await api('users.list'); if (j.ok) setList(j.users); }, []);
+  useEffect(() => { ld(); }, [ld]);
+  async function add(e) { e.preventDefault(); const j = await api('users.save', f); if (j.ok) { say('تم حفظ المحرر'); setF({ user: '', name: '', password: '' }); ld(); } else say(j.error); }
+  return (<div>
+    <p>المحررون يقدروا يكتبوا ويعدلوا المقالات ويرفعوا صور فقط. باقي اللوحة للمالك. لتغيير باسورد محرر احفظه من جديد بنفس الاسم.</p>
+    <form onSubmit={add} style={{ display: 'grid', gap: 8, maxWidth: 420 }}>
+      <input placeholder="اسم المستخدم (انجليزي)" value={f.user} onChange={(x) => setF({ ...f, user: x.target.value })} />
+      <input placeholder="الاسم الظاهر" value={f.name} onChange={(x) => setF({ ...f, name: x.target.value })} />
+      <input type="password" autoComplete="new-password" placeholder="الباسورد (8 حروف على الأقل)" value={f.password} onChange={(x) => setF({ ...f, password: x.target.value })} />
+      <button className="b pri">إضافة / تحديث محرر</button>
+    </form>
+    <h3>المحررون</h3>
+    {list.length === 0 && <p>لا يوجد محررون.</p>}
+    {list.map((u) => (<div key={u.user} style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '6px 0' }}><b>{u.user}</b><span>{u.name}</span>
+      <button className="b" onClick={async () => { if (confirm('حذف ' + u.user + '؟')) { await api('users.delete', { user: u.user }); ld(); } }}>حذف</button></div>))}
+  </div>);
+}

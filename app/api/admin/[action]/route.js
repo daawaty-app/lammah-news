@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
-import { checkToken, keyOk, makeToken, adminKeySet } from '@/lib/auth';
+import crypto from 'node:crypto';
+import { checkToken, keyOk, makeToken, adminKeySet, hashPw, pwOk } from '@/lib/auth';
 import * as D from '@/lib/data';
 import { persistent, set, get, del, hset, hdel, hgetall, J } from '@/lib/store';
 
@@ -16,19 +17,38 @@ export async function POST(req, { params }) {
     if (Date.now() - t.at > 600000) { t.n = 0; t.at = Date.now(); }
     if (t.n >= 8) return bad('محاولات كتير، استنى شوية', 429);
     if (!adminKeySet() && process.env.NODE_ENV === 'production') return bad('مفتاح الأدمن غير مضبوط على السيرفر');
-    if (!keyOk(b.key)) { t.n++; tries.set(ip, t); return bad('المفتاح غلط', 401); }
-    ck.set('lm_admin', makeToken(), { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 14 });
+    const un = String(b.user || '').trim().toLowerCase();
+    let tok = null;
+    if (!un || un === 'owner' || un === 'admin') { if (keyOk(b.key)) tok = makeToken('owner', 'owner'); }
+    else { const u = J((await hgetall('lm:users'))[un]); if (u && pwOk(b.key, u.salt, u.hash)) tok = makeToken('editor', un); else keyOk('x'); }
+    if (!tok) { t.n++; tries.set(ip, t); return bad('بيانات الدخول غلط', 401); }
+    ck.set('lm_admin', tok, { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 14 });
     return Response.json({ ok: true });
   }
   if (action === 'logout') { ck.delete('lm_admin'); return Response.json({ ok: true }); }
-  if (!checkToken(ck.get('lm_admin')?.value)) return bad('غير مصرح', 401);
+  const me = checkToken(ck.get('lm_admin')?.value);
+  if (!me) return bad('غير مصرح', 401);
+  if (me.role === 'editor') {
+    const users = await hgetall('lm:users');
+    if (!users[me.user]) { ck.delete('lm_admin'); return bad('غير مصرح', 401); }
+    if (!['bootstrap', 'article.get', 'article.save', 'article.delete', 'article.bulk', 'media.upload', 'stats', 'me.password'].includes(action)) return bad('الصلاحية للمالك فقط', 403);
+  }
   const ok = (x = {}) => Response.json({ ok: true, ...x });
 
   switch (action) {
     case 'bootstrap': {
       const [settings, cats, authors, pages, arts, subs, msgs, media] = await Promise.all([D.getSettings(), D.getCats(), D.getAuthors(), D.getPages(), D.allArticles(), D.subscribers(), D.messages(), hgetall('lm:media')]);
-      return ok({ persistent, settings, cats, authors, pages, articles: arts.map(D.stripBody).sort((a, b) => b.updatedAt - a.updatedAt), subs, msgs, media: Object.values(media).map(J).filter(Boolean).sort((a, b) => b.at - a.at) });
+      return ok({ role: me.role, me: me.user, persistent, settings, cats, authors, pages, articles: arts.map(D.stripBody).sort((a, b) => b.updatedAt - a.updatedAt), subs: me.role === 'owner' ? subs : [], msgs: me.role === 'owner' ? msgs : [], media: Object.values(media).map(J).filter(Boolean).sort((a, b) => b.at - a.at) });
     }
+    case 'users.list': { const u = await hgetall('lm:users'); return ok({ users: Object.entries(u).map(([k, v]) => ({ user: k, name: (J(v) || {}).name || k, at: (J(v) || {}).at })) }); }
+    case 'users.save': {
+      const un = String(b.user || '').trim().toLowerCase(); const pw = String(b.password || '');
+      if (!/^[a-z0-9_.-]{3,30}$/.test(un) || ['owner', 'admin'].includes(un)) return bad('اسم المستخدم: حروف انجليزي وأرقام 3-30، ومش owner/admin');
+      if (pw.length < 8) return bad('الباسورد 8 حروف على الأقل');
+      const salt = crypto.randomBytes(16).toString('hex');
+      await hset('lm:users', un, JSON.stringify({ name: b.name || un, salt, hash: hashPw(pw, salt), role: 'editor', at: Date.now() })); return ok();
+    }
+    case 'users.delete': await hdel('lm:users', String(b.user)); return ok();
     case 'article.get': { const l = await D.allArticles(); const a = l.find((x) => x.id === b.id); return a ? ok({ article: a }) : bad('مش موجود', 404); }
     case 'article.save': {
       const a = b.article || {}; if (!a.title?.trim()) return bad('العنوان مطلوب');
