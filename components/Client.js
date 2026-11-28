@@ -97,16 +97,24 @@ export function ContactForm() {
   );
 }
 
+const SHI = {
+  wa: 'M12 2a10 10 0 0 0-8.600 15.100L2 22l5-1.300A10 10 0 1 0 12 2Zm5.200 14c-.2.600-1.300 1.200-1.800 1.200-.5.100-1 .2-3.300-.7-2.800-1.200-4.600-4-4.700-4.200-.1-.2-1.100-1.500-1.100-2.800 0-1.300.7-1.900.9-2.200.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.600-.3.400c-.1.100-.3.300-.1.600.2.300.8 1.300 1.700 2.100 1.200 1 2.100 1.300 2.400 1.500.3.100.5.100.6-.1l.9-1.100c.2-.3.4-.2.6-.1l1.900.9c.3.100.5.200.5.300.1.200.1.800-.1 1.400Z',
+  fb: 'M13.500 22v-8.200h2.800l.5-3.300h-3.300V8.400c0-1 .4-1.700 1.800-1.700H17V3.800c-.4-.1-1.400-.2-2.500-.2-2.600 0-4.300 1.600-4.300 4.400v2.500H7.400v3.300h2.800V22h3.300Z',
+  x: 'M17.800 3h3l-6.600 7.500L22 21h-6l-4.700-6.100L5.900 21h-3l7.100-8.100L2.300 3h6.100l4.300 5.600L17.800 3Zm-1 16.200h1.700L7.500 4.700H5.700l11.100 14.500Z',
+  tg: 'M21.500 4.200 2.700 11.400c-.8.300-.8.800-.1 1l4.800 1.500 1.800 5.600c.2.600.4.800.9.800.4 0 .6-.2.900-.4l2.300-2.200 4.700 3.500c.9.500 1.500.2 1.700-.8L22.900 5.500c.3-1.200-.5-1.700-1.400-1.300ZM9 13.600l9.500-6c.4-.3.8-.1.500.2l-7.700 7-.3 3.200L9 13.600Z',
+};
 export function Share({ url, title }) {
   const [c, setC] = useState(false);
   const u = encodeURIComponent(url), t = encodeURIComponent(title);
+  const L = [['wa', 'واتساب', `https://wa.me/?text=${t}%20${u}`], ['fb', 'فيسبوك', `https://www.facebook.com/sharer/sharer.php?u=${u}`], ['x', 'إكس', `https://twitter.com/intent/tweet?text=${t}&url=${u}`], ['tg', 'تيليجرام', `https://t.me/share/url?url=${u}&text=${t}`]];
   return (
     <div className="share">
-      <a href={`https://wa.me/?text=${t}%20${u}`} target="_blank" rel="noopener">واتساب</a>
-      <a href={`https://www.facebook.com/sharer/sharer.php?u=${u}`} target="_blank" rel="noopener">فيسبوك</a>
-      <a href={`https://twitter.com/intent/tweet?text=${t}&url=${u}`} target="_blank" rel="noopener">إكس</a>
-      <a href={`https://t.me/share/url?url=${u}&text=${t}`} target="_blank" rel="noopener">تيليجرام</a>
-      <button onClick={() => { navigator.clipboard?.writeText(url); setC(true); setTimeout(() => setC(false), 1800); }}>{c ? 'تم النسخ' : 'نسخ الرابط'}</button>
+      <span className="shl">شارك</span>
+      {L.map(([k, n, h]) => <a key={k} href={h} target="_blank" rel="noopener noreferrer" aria-label={n} title={n} className={'sh-' + k}><svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d={SHI[k]} /></svg></a>)}
+      <button type="button" aria-label="نسخ الرابط" title="نسخ الرابط" onClick={() => { navigator.clipboard?.writeText(url); setC(true); setTimeout(() => setC(false), 1800); }}>
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1" /><path d="M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1" /></svg>
+      </button>
+      {c && <span className="shtoast" role="status">تم النسخ</span>}
     </div>
   );
 }
@@ -187,4 +195,18 @@ export function MainNav({ items, more }) {
       <Link href="/live" className="ab liv"><span />مباشر</Link>
     </div>
   </div></div>);
+}
+
+export function ImgInfo({ title, url, author, lic }) {
+  const [o, setO] = useState(false);
+  return (<span className="ii">
+    <button type="button" aria-label="حقوق الصورة" aria-expanded={o} onClick={() => setO(!o)}>i</button>
+    {o && <span className="iip" role="dialog">
+      <b>حقوق الصورة</b>
+      {title && (url ? <a href={url} target="_blank" rel="noopener noreferrer">{title}</a> : <span>{title}</span>)}
+      {author && <span>المصوّر/المصدر: {author}</span>}
+      {lic && <span>الترخيص: {lic}</span>}
+      <span>عبر ويكيميديا كومنز</span>
+    </span>}
+  </span>);
 }
