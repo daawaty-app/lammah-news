@@ -114,6 +114,9 @@ export function Share({ url, title }) {
       <button type="button" aria-label="نسخ الرابط" title="نسخ الرابط" onClick={() => { navigator.clipboard?.writeText(url); setC(true); setTimeout(() => setC(false), 1800); }}>
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1" /><path d="M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1" /></svg>
       </button>
+      <button type="button" className="sh-pr" aria-label="طباعة المقال" title="طباعة المقال" onClick={() => window.print()}>
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9V3h12v6" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><rect x="6" y="14" width="12" height="8" /></svg>
+      </button>
       {c && <span className="shtoast" role="status">تم النسخ</span>}
     </div>
   );

@@ -21,6 +21,7 @@ export default async function Article({ params }) {
   const ld = { '@context': 'https://schema.org', '@type': 'NewsArticle', headline: (a.seoTitle || a.title).slice(0, 110), description: a.seoDesc || a.excerpt, inLanguage: 'ar', mainEntityOfPage: { '@type': 'WebPage', '@id': `${siteUrl()}/article/${encodeURIComponent(a.slug)}` }, dateModified: new Date(a.updatedAt || a.publishedAt).toISOString(), datePublished: new Date(a.publishedAt).toISOString(), author: { '@type': 'Person', name: au?.name || s.name }, publisher: { '@type': 'Organization', name: s.name, logo: { '@type': 'ImageObject', url: `${siteUrl()}/logo.png` } }, image: a.image ? [siteUrl() + a.image] : undefined };
   return (<div className="w sec"><article className="art">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+    <div className="pr-head"><img src={s.logo || '/logo.png'} alt={s.name} /><span>{s.name} | {s.tagline}</span></div>
     <CatTag cats={cats} id={a.category} />
     <h1 className="rv">{a.title}</h1>
     {a.excerpt && <p className="ex">{a.excerpt}</p>}
@@ -29,8 +30,10 @@ export default async function Article({ params }) {
       <span>{fmtDT(a.publishedAt)}</span><span>قراءة {readMins(a.body).toLocaleString('ar-EG')} دقائق</span><span>{a.views.toLocaleString('ar-EG')} مشاهدة</span>
     </div>
     {a.image && <div className="hero-img"><img src={a.image} alt={a.title} />{(a.imgAuthor || a.imgLic) && !/^(cc0|public domain)/i.test(a.imgLic || '') && <ImgInfo title={a.imgTitle} url={a.imgUrl} author={a.imgAuthor} lic={a.imgLic} />}{a.imgCaption && <div className="img-cr">{a.imgCaption}</div>}</div>}
+    {a.image && (a.imgAuthor || a.imgLic) && <div className="pr-only pr-cr">الصورة: {[a.imgTitle, a.imgAuthor, a.imgLic].filter(Boolean).join(' - ')}</div>}
     <div className="body" dangerouslySetInnerHTML={{ __html: md(a.body) }} />
     {(a.tags || []).length > 0 && <div className="tags">{a.tags.map((t) => <Link key={t} href={`/tag/${encodeURIComponent(t)}`}>#{t}</Link>)}</div>}
+    <div className="pr-only pr-foot">{a.srcName ? <div>المصدر: {a.srcName}</div> : null}<div>تاريخ النشر: {fmtDT(a.publishedAt)}</div><div>{url}</div></div>
     <Share url={url} title={a.title} />
     <ViewTracker id={a.id} />
   </article>
