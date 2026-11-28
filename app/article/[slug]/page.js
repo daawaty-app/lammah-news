@@ -28,7 +28,7 @@ export default async function Article({ params }) {
       {au && <Link href={`/author/${au.slug}`} style={{ fontWeight: 800, color: 'var(--text)' }}>{au.name}</Link>}
       <span>{fmtDT(a.publishedAt)}</span><span>قراءة {readMins(a.body).toLocaleString('ar-EG')} دقائق</span><span>{a.views.toLocaleString('ar-EG')} مشاهدة</span>
     </div>
-    {a.image && <div className="hero-img"><img src={a.image} alt={a.title} /></div>}
+    {a.image && <div className="hero-img"><img src={a.image} alt={a.title} />{(a.imgAuthor || a.imgLic || a.imgNote) && <div className="img-cr">{a.imgNote}{a.imgNote ? ' · ' : ''}{a.imgUrl ? <a href={a.imgUrl} target="_blank" rel="noopener noreferrer">{a.imgTitle || 'الصورة'}</a> : a.imgTitle}{a.imgAuthor ? ` · المصدر: ${a.imgAuthor}` : ''}{a.imgLic ? ` · ${a.imgLic}` : ''} · عبر ويكيميديا كومنز</div>}</div>}
     <div className="body" dangerouslySetInnerHTML={{ __html: md(a.body) }} />
     {(a.tags || []).length > 0 && <div className="tags">{a.tags.map((t) => <Link key={t} href={`/tag/${encodeURIComponent(t)}`}>#{t}</Link>)}</div>}
     <Share url={url} title={a.title} />
