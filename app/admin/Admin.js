@@ -420,16 +420,41 @@ function Msgs({ d, load, say }) {
     {!d.msgs.length && <p className="mt">لا توجد رسائل.</p>}</>);
 }
 function Backup({ d, load, say }) {
-  const ref = useRef();
-  async function exp() { const j = await api('export'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(j.backup)], { type: 'application/json' })); a.download = 'lammah-backup.json'; a.click(); }
-  async function imp(f) { if (!f) return; const t = await f.text(); let b; try { b = JSON.parse(t); } catch { return say('ملف غير صالح'); } if (!confirm('استيراد النسخة سيستبدل الإعدادات ويضيف المقالات. متأكد؟')) return; const j = await api('import', { backup: b }); say(j.ok ? 'تم الاستيراد' : j.error); load(); }
-  return (<div className="bx"><h4>نسخة احتياطية</h4><p>حمّل نسخة من المقالات والإعدادات (الصور لا تدخل في النسخة).</p>
-    <div className="fl"><button className="b pri" onClick={exp}>تحميل نسخة</button><button className="b" onClick={() => ref.current.click()}>استيراد نسخة</button><input hidden type="file" accept=".json" ref={ref} onChange={(e) => imp(e.target.files[0])} /></div>
+  const ref = useRef(); const [pg, setPg] = useState(null);
+  const toData = (blob) => new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
+  async function exp() {
+    try {
+      setPg({ t: 'جاري تجهيز البيانات...', p: 3 });
+      const j = await api('export'); if (!j.ok) { setPg(null); return say(j.error || 'تعذر التصدير'); }
+      const b = j.backup; const ids = new Set((b.media || []).map((m) => m.id));
+      const re = /\/api\/img\/([\w-]+)/g; let m; const txt = JSON.stringify(b); while ((m = re.exec(txt))) ids.add(m[1]);
+      b.images = {}; const list = [...ids]; let n = 0;
+      for (const id of list) { try { const r = await fetch('/api/img/' + id); if (r.ok) b.images[id] = await toData(await r.blob()); } catch {} n++; setPg({ t: `تحميل الصور ${n.toLocaleString('ar-EG')} من ${list.length.toLocaleString('ar-EG')}`, p: 10 + Math.round((n / Math.max(1, list.length)) * 85) }); }
+      b.v = 2;
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(b)], { type: 'application/json' })); a.download = 'lammah-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a.click();
+      setPg({ t: 'تم التحميل ✓', p: 100 }); setTimeout(() => setPg(null), 2500);
+      say(`تم تحميل نسخة كاملة: ${b.articles.length.toLocaleString('ar-EG')} مقال و${Object.keys(b.images).length.toLocaleString('ar-EG')} صورة`);
+    } catch (e) { setPg(null); say('تعذر التحميل: ' + e.message); }
+  }
+  async function imp(f) {
+    if (!f) return; const t = await f.text(); let b; try { b = JSON.parse(t); } catch { return say('ملف غير صالح'); }
+    if (!confirm('استيراد النسخة سيستبدل الإعدادات ويضيف/يحدّث المقالات والصور والرسائل. متأكد؟')) return;
+    setPg({ t: 'جاري استيراد البيانات...', p: 5 }); const imgs = b.images || {}; const j = await api('import', { backup: { ...b, images: undefined } });
+    if (!j.ok) { setPg(null); return say(j.error || 'فشل الاستيراد'); }
+    const ids = Object.keys(imgs); let n = 0;
+    for (const id of ids) { await api('img.restore', { id, data: imgs[id] }); n++; setPg({ t: `استرجاع الصور ${n.toLocaleString('ar-EG')} من ${ids.length.toLocaleString('ar-EG')}`, p: 10 + Math.round((n / Math.max(1, ids.length)) * 88) }); }
+    setPg(null); say('تم الاستيراد'); load();
+  }
+  return (<div className="bx"><h4>نسخة احتياطية كاملة</h4><p>تنزّل ملف واحد (JSON) فيه كل بيانات الموقع: المقالات والأقسام والكتّاب والصفحات والإعدادات والمشتركين والرسائل والصور. الحسابات وكلمات السر لا تدخل في النسخة. للمالك فقط.</p>
+    <div className="fl"><button className="b pri" onClick={exp} disabled={!!pg}>تحميل نسخة كاملة</button><button className="b" onClick={() => ref.current.click()} disabled={!!pg}>استيراد نسخة</button><input hidden type="file" accept=".json" ref={ref} onChange={(e) => { imp(e.target.files[0]); e.target.value = ''; }} /></div>
+    {pg && <div className="bkp"><span>{pg.t}</span><div><i style={{ width: pg.p + '%' }} /></div></div>}
     <h4 style={{ marginTop: 24 }}>المقالات التجريبية</h4><p>{d.articles.filter((a) => a.sample).length} مقال تجريبي موجود.</p>
     <button className="b dg" onClick={async () => { if (confirm('نقل كل المقالات التجريبية إلى سلة المهملات؟')) { await api('reset.samples'); load(); say('اتنقلت لسلة المهملات'); } }}>حذف المقالات التجريبية</button></div>);
 }
 
 const CSS = `
+.bkp{margin-top:12px;background:#f4f6ee;padding:10px 12px}.bkp span{font-weight:800;font-size:14px}.bkp div{height:6px;background:#dde0d5;margin-top:8px;overflow:hidden}.bkp i{display:block;height:100%;background:#c4f019;transition:width .3s}
+
 .zm{display:flex;border:2px solid #0b0d0a;background:#fff}.zm button,.zm span{border:0;background:none;padding:5px 11px;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer;border-inline-start:1px solid #dde0d5;transition:background .15s}.zm :first-child{border-inline-start:0}.zm button:hover:not(:disabled){background:#c4f019}.zm button:disabled{opacity:.35;cursor:default}.zm .on{background:#0b0d0a;color:#c4f019}.zm span{min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
 .cmp .tbl th,.cmp .tbl td{padding:4px 8px;font-size:13px}.cmp .ct{padding:12px}.cmp .bx{padding:10px}.cmp .sd button{padding:6px 14px}
 .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}.atb{min-width:860px}.atb .ttl{min-width:260px;white-space:normal}.anw{white-space:nowrap}.atb th{white-space:nowrap}

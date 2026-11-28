@@ -45,7 +45,7 @@ export async function POST(req, { params }) {
     const need = {
       'article.get': ['articles.write', 'articles.editAll'], 'article.save': ['articles.write', 'articles.editAll'], 'article.delete': ['articles.delete'], 'article.bulk': ['articles.publish'],
       'media.upload': ['media'], 'media.delete': ['media.delete'], 'audit.list': ['audit'], 'cats.save': ['taxonomy'], 'authors.save': ['taxonomy'], 'pages.save': ['pages'], 'settings.save': ['settings'],
-      'trash.list': ['articles.delete', 'media.delete', 'inbox'], 'trash.restore': ['articles.delete', 'media.delete', 'inbox'], 'trash.update': ['articles.delete', 'media.delete', 'inbox'], 'subs.delete': ['inbox'], 'msgs.update': ['inbox'], 'msgs.delete': ['inbox'], 'export': ['backup'], 'import': ['backup'], 'reset.samples': ['backup'],
+      'trash.list': ['articles.delete', 'media.delete', 'inbox'], 'trash.restore': ['articles.delete', 'media.delete', 'inbox'], 'trash.update': ['articles.delete', 'media.delete', 'inbox'], 'subs.delete': ['inbox'], 'msgs.update': ['inbox'], 'msgs.delete': ['inbox'], 'export': ['backup'], 'import': ['backup'], 'img.restore': ['backup'], 'reset.samples': ['backup'],
     };
     if (['bootstrap', 'stats'].includes(action)) { /* any account */ }
     else if (!need[action] || !need[action].some((x) => perms.has(x))) return bad('ليس لديك صلاحية لهذا الإجراء', 403);
@@ -134,13 +134,25 @@ export async function POST(req, { params }) {
     case 'msgs.delete': { const rec = J(await hget('lm:msgs', b.id)); if (!rec) return ok({ trashed: [] }); const t = await trashPut('msg', rec, (rec.subject || rec.message || '').slice(0, 80) || rec.name, me.user); await hdel('lm:msgs', b.id); return ok({ trashed: [t] }); }
     case 'export': {
       const arts = await D.allArticles();
-      return ok({ backup: { v: 1, at: Date.now(), settings: await D.getSettings(), cats: await D.getCats(), authors: await D.getAuthors(), pages: await D.getPages(), articles: arts, subs: await D.subscribers() } });
+      if (me.role !== 'owner') return bad('للمالك فقط', 403);
+      const mraw = await hgetall('lm:media'); const media = Object.values(mraw).map((v) => J(v)).filter(Boolean);
+      return ok({ backup: { v: 2, at: Date.now(), site: 'lammah', settings: await D.getSettings(), cats: await D.getCats(), authors: await D.getAuthors(), pages: await D.getPages(), articles: arts, subs: await D.subscribers(), msgs: await D.messages(), media } });
     }
     case 'import': {
-      const x = b.backup; if (!x || x.v !== 1) return bad('ملف غير صالح');
+      const x = b.backup; if (!x || (x.v !== 1 && x.v !== 2)) return bad('ملف غير صالح');
+      if (x.v === 2 && me.role !== 'owner') return bad('للمالك فقط', 403);
+      for (const m of x.msgs || []) if (m && m.id) await hset('lm:msgs', m.id, JSON.stringify(m));
+      for (const m of x.media || []) if (m && m.id) await hset('lm:media', m.id, JSON.stringify(m));
+      for (const e of x.subs || []) { if (e && e.id) await hset('lm:subs', e.id, JSON.stringify(e)); }
       if (x.settings) await D.saveSettings(x.settings); if (x.cats) await D.saveCats(x.cats); if (x.authors) await D.saveAuthors(x.authors); if (x.pages) await D.savePages(x.pages);
       for (const a of x.articles || []) await D.saveArticle(a);
       await set('lm:seeded', '1'); return ok();
+    }
+    case 'img.restore': {
+      if (me.role !== 'owner') return bad('للمالك فقط', 403);
+      const id = String(b.id || ''); const m = String(b.data || '').match(/^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/);
+      if (!/^[\w-]{4,40}$/.test(id) || !m || m[2].length > 1500000) return bad('صورة غير صالحة');
+      await set('lm:img:' + id, m[1] + '|' + m[2]); return ok();
     }
     case 'reset.samples': { const l = await D.allArticles(); for (const a of l.filter((x) => x.sample)) { await trashPut('article', a, a.title, me.user); await D.deleteArticle(a.id); } return ok(); }
     case 'trash.list': {
