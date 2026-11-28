@@ -9,7 +9,7 @@ export async function generateMetadata({ params }) {
   const { slug } = await params; const a = await getArticleBySlug(decodeURIComponent(slug)); if (!a) return {};
   const img = a.image ? [a.image] : undefined;
   return { title: a.seoTitle || a.title, description: a.seoDesc || a.excerpt || plain(a.body).slice(0, 160),
-    openGraph: { title: a.title, description: a.excerpt, type: 'article', publishedTime: new Date(a.publishedAt).toISOString(), images: img }, twitter: { card: 'summary_large_image' } };
+    alternates: { canonical: `/article/${encodeURIComponent(a.slug)}` }, openGraph: { title: a.seoTitle || a.title, description: a.seoDesc || a.excerpt, type: 'article', url: `/article/${encodeURIComponent(a.slug)}`, locale: 'ar_EG', publishedTime: new Date(a.publishedAt).toISOString(), modifiedTime: new Date(a.updatedAt || a.publishedAt).toISOString(), section: a.category, tags: a.tags, images: img }, twitter: { card: 'summary_large_image', title: a.seoTitle || a.title, description: a.seoDesc || a.excerpt, images: img } };
 }
 export default async function Article({ params }) {
   const { slug } = await params; const a = await getArticleBySlug(decodeURIComponent(slug));
@@ -18,7 +18,7 @@ export default async function Article({ params }) {
   const au = authors.find((x) => x.id === a.author);
   const related = (await publishedArticles()).filter((x) => x.id !== a.id && (x.category === a.category || (x.tags || []).some((t) => (a.tags || []).includes(t)))).slice(0, 3);
   const url = `${siteUrl()}/article/${encodeURIComponent(a.slug)}`;
-  const ld = { '@context': 'https://schema.org', '@type': 'NewsArticle', headline: a.title, datePublished: new Date(a.publishedAt).toISOString(), author: { '@type': 'Person', name: au?.name || s.name }, publisher: { '@type': 'Organization', name: s.name }, image: a.image || undefined };
+  const ld = { '@context': 'https://schema.org', '@type': 'NewsArticle', headline: (a.seoTitle || a.title).slice(0, 110), description: a.seoDesc || a.excerpt, inLanguage: 'ar', mainEntityOfPage: { '@type': 'WebPage', '@id': `${siteUrl()}/article/${encodeURIComponent(a.slug)}` }, dateModified: new Date(a.updatedAt || a.publishedAt).toISOString(), datePublished: new Date(a.publishedAt).toISOString(), author: { '@type': 'Person', name: au?.name || s.name }, publisher: { '@type': 'Organization', name: s.name, logo: { '@type': 'ImageObject', url: `${siteUrl()}/logo.png` } }, image: a.image ? [siteUrl() + a.image] : undefined };
   return (<div className="w sec"><article className="art">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
     <CatTag cats={cats} id={a.category} />

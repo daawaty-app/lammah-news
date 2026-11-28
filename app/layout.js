@@ -14,7 +14,7 @@ export async function generateMetadata() {
     icons: { icon: s.favicon || '/logo.png' },
     openGraph: { title: s.name, description: s.description, siteName: s.name, locale: 'ar_EG', type: 'website', images: [s.ogImage || '/logo.png'] },
     twitter: { card: 'summary_large_image' },
-    alternates: { types: { 'application/rss+xml': '/rss.xml' } },
+    alternates: { canonical: '/', types: { 'application/rss+xml': '/rss.xml' } },
   };
 }
 const SOC = { instagram: 'إنستجرام', tiktok: 'تيك توك', facebook: 'فيسبوك', x: 'إكس', youtube: 'يوتيوب', telegram: 'تيليجرام', whatsapp: 'واتساب' };
