@@ -27,7 +27,7 @@ const toLocal = (t) => { const d = new Date(t || Date.now()); d.setMinutes(d.get
 const STATUS = { published: 'منشور', draft: 'مسودة', scheduled: 'مجدول' };
 
 
-const IP = { dash: 'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10', articles: 'M5 3h10l4 4v14H5zM8 11h8M8 15h8M8 7h4', cats: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', authors: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0', media: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M9 9.5h.01', pages: 'M6 3h9l3 3v15H6zM9 10h6M9 14h6', menu: 'M4 6h16M4 12h16M4 18h16', look: 'M12 3a9 9 0 100 18c1.5 0 2-1 1.5-2-.6-1.2.2-2.5 1.6-2.5H18a3 3 0 003-3c0-5-4-10.5-9-10.5z', site: 'M12 15a3 3 0 100-6 3 3 0 000 6zM19 12l2-1-2-4-2 1a7 7 0 00-2-1l-.5-2h-5L9 7a7 7 0 00-2 1l-2-1-2 4 2 1a7 7 0 000 2l-2 1 2 4 2-1a7 7 0 002 1l.5 2h5l.5-2a7 7 0 002-1l2 1 2-4-2-1a7 7 0 000-2z', subs: 'M3 6h18v12H3zM3 7l9 7 9-7', msgs: 'M4 4h16v12H8l-4 4z', backup: 'M12 3v12M7 10l5 5 5-5M4 20h16', audit: 'M12 8v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z', users: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4' };
+const IP = { dash: 'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10', articles: 'M5 3h10l4 4v14H5zM8 11h8M8 15h8M8 7h4', cats: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', authors: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0', media: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M9 9.5h.01', pages: 'M6 3h9l3 3v15H6zM9 10h6M9 14h6', menu: 'M4 6h16M4 12h16M4 18h16', look: 'M12 3a9 9 0 100 18c1.5 0 2-1 1.5-2-.6-1.2.2-2.5 1.6-2.5H18a3 3 0 003-3c0-5-4-10.5-9-10.5z', site: 'M12 15a3 3 0 100-6 3 3 0 000 6zM19 12l2-1-2-4-2 1a7 7 0 00-2-1l-.5-2h-5L9 7a7 7 0 00-2 1l-2-1-2 4 2 1a7 7 0 000 2l-2 1 2 4 2-1a7 7 0 002 1l.5 2h5l.5-2a7 7 0 002-1l2 1 2-4-2-1a7 7 0 000-2z', subs: 'M3 6h18v12H3zM3 7l9 7 9-7', msgs: 'M4 4h16v12H8l-4 4z', backup: 'M12 3v12M7 10l5 5 5-5M4 20h16', audit: 'M12 8v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6', users: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4' };
 const Ico = ({ k }) => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={IP[k] || IP.dash} /></svg>;
 
 export default function Admin({ authed }) {
@@ -60,18 +60,19 @@ function Login() {
 }
 
 function Panel() {
-  const [d, setD] = useState(null); const [tab, setTab] = useState('dash'); const [edit, setEdit] = useState(null); const [toast, setToast] = useState(''); const [nav, setNav] = useState(false);
+  const [d, setD] = useState(null); const [tab, setTab] = useState('dash'); const [edit, setEdit] = useState(null); const [toast, setToast] = useState(null); const tt = useRef(null); const [nav, setNav] = useState(false);
   const load = useCallback(async () => { const j = await api('bootstrap'); if (j.ok) setD(j); }, []);
   useEffect(() => { load(); }, [load]);
-  const say = (m) => { setToast(m); setTimeout(() => setToast(''), 2600); };
+  const say = (m, u) => { setToast({ m, u }); clearTimeout(tt.current); tt.current = setTimeout(() => setToast(null), u && u.length ? 8000 : 2600); };
+  const undo = async (ids) => { setToast(null); const j = await api('trash.restore', { ids }); await load(); say(j.ok ? 'رجّعناه ✓' : (j.error || 'تعذر التراجع')); };
   if (!d) return <div style={{ padding: 40 }}>جاري التحميل...</div>;
   const unread = d.msgs.filter((m) => !m.read).length;
-  const T0 = [['dash', 'الرئيسية'], ['articles', 'المقالات'], ['cats', 'الأقسام'], ['authors', 'الكتّاب'], ['media', 'مكتبة الصور'], ['pages', 'الصفحات'], ['menu', 'القائمة والرئيسية'], ['look', 'الشكل والألوان'], ['site', 'إعدادات الموقع'], ['subs', `المشتركون (${d.subs.length})`], ['msgs', `الرسائل${unread ? ` (${unread})` : ''}`], ['backup', 'نسخ احتياطي'], ['audit', 'سجل النشاط']];
+  const T0 = [['dash', 'الرئيسية'], ['articles', 'المقالات'], ['cats', 'الأقسام'], ['authors', 'الكتّاب'], ['media', 'مكتبة الصور'], ['pages', 'الصفحات'], ['menu', 'القائمة والرئيسية'], ['look', 'الشكل والألوان'], ['site', 'إعدادات الموقع'], ['subs', `المشتركون (${d.subs.length})`], ['msgs', `الرسائل${unread ? ` (${unread})` : ''}`], ['trash', `سلة المهملات${d.trashN ? ` (${d.trashN})` : ''}`], ['backup', 'نسخ احتياطي'], ['audit', 'سجل النشاط']];
   const owner = d.role === 'owner';
   const P = (x) => owner || (d.perms || []).includes(x);
-  const vis = { dash: 1, articles: P('articles.write') || P('articles.editAll'), cats: P('taxonomy'), authors: P('taxonomy'), media: P('media'), pages: P('pages'), menu: P('settings'), look: P('settings'), site: P('settings'), subs: P('inbox'), msgs: P('inbox'), backup: P('backup'), audit: P('audit') };
+  const vis = { dash: 1, articles: P('articles.write') || P('articles.editAll'), cats: P('taxonomy'), authors: P('taxonomy'), media: P('media'), pages: P('pages'), menu: P('settings'), look: P('settings'), site: P('settings'), subs: P('inbox'), msgs: P('inbox'), trash: P('articles.delete') || P('media.delete') || P('inbox'), backup: P('backup'), audit: P('audit') };
   const T = owner ? [...T0, ['users', 'الأدوار والحسابات']] : T0.filter((x) => vis[x[0]]);
-  const GRP = { dash: 'عام', articles: 'المحتوى', cats: 'المحتوى', authors: 'المحتوى', media: 'المحتوى', pages: 'المحتوى', menu: 'الموقع', look: 'الموقع', site: 'الموقع', subs: 'التواصل', msgs: 'التواصل', backup: 'الإدارة', audit: 'الإدارة', users: 'الإدارة' };
+  const GRP = { dash: 'عام', articles: 'المحتوى', cats: 'المحتوى', authors: 'المحتوى', media: 'المحتوى', pages: 'المحتوى', menu: 'الموقع', look: 'الموقع', site: 'الموقع', subs: 'التواصل', msgs: 'التواصل', trash: 'الإدارة', backup: 'الإدارة', audit: 'الإدارة', users: 'الإدارة' };
   const ctx = { d, load, say, setEdit, setTab };
   return (<div className="shell">
     <aside className={'sd' + (nav ? ' o' : '')}>
@@ -88,10 +89,10 @@ function Panel() {
           tab === 'dash' ? <Dash {...ctx} /> : tab === 'articles' ? <Articles {...ctx} /> : tab === 'cats' ? <Cats {...ctx} /> :
           tab === 'authors' ? <Authors {...ctx} /> : tab === 'media' ? <Media {...ctx} /> : tab === 'pages' ? <Pages {...ctx} /> :
           tab === 'menu' ? <MenuTab {...ctx} /> : tab === 'look' ? <Look {...ctx} /> : tab === 'site' ? <Site {...ctx} /> :
-          tab === 'audit' && P('audit') ? <Audit /> : tab === 'users' && owner ? <Users {...ctx} /> : tab === 'subs' ? <Subs {...ctx} /> : tab === 'msgs' ? <Msgs {...ctx} /> : <Backup {...ctx} />}
+          tab === 'trash' && vis.trash ? <Trash {...ctx} /> : tab === 'audit' && P('audit') ? <Audit /> : tab === 'users' && owner ? <Users {...ctx} /> : tab === 'subs' ? <Subs {...ctx} /> : tab === 'msgs' ? <Msgs {...ctx} /> : <Backup {...ctx} />}
       </div>
     </section>
-    {toast && <div className="toast">{toast}</div>}
+    {toast && <div className="toast" key={toast.m + (toast.u || []).join()}><span>{toast.m}</span>{toast.u && toast.u.length > 0 && <button onClick={() => undo(toast.u)}>تراجع</button>}</div>}
   </div>);
 }
 
@@ -126,7 +127,7 @@ function Articles({ d, load, say, setEdit }) {
   const toggle = (id) => setSel(sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]);
   async function bulk(kind) {
     if (!sel.length) return;
-    if (kind === 'del') { if (!confirm(`حذف ${sel.length} مقال؟`)) return; await api('article.delete', { ids: sel }); } else await api('article.bulk', { ids: sel, status: kind });
+    if (kind === 'del') { if (!confirm(`نقل ${sel.length} مقال إلى سلة المهملات؟ (تقدر ترجعهم)`)) return; const j = await api('article.delete', { ids: sel }); setSel([]); await load(); return say('اتنقلوا لسلة المهملات', j.trashed); } else await api('article.bulk', { ids: sel, status: kind });
     setSel([]); await load(); say('تم');
   }
   return (<>
@@ -174,7 +175,7 @@ function Editor({ d, load, say, edit, setEdit }) {
     const j = await api('article.save', { article: art }); setBusy(false);
     if (!j.ok) return say(j.error); await load(); say('تم الحفظ'); if (!a.id) setA({ ...art, id: j.id, slug: j.slug }); else setA({ ...art, slug: j.slug });
   }
-  async function del() { if (!confirm('حذف المقال نهائيًا؟')) return; await api('article.delete', { id: a.id }); await load(); setEdit(null); say('تم الحذف'); }
+  async function del() { if (!confirm('نقل المقال إلى سلة المهملات؟ (تقدر ترجعه)')) return; const j = await api('article.delete', { id: a.id }); await load(); setEdit(null); say('اتنقل لسلة المهملات', j.trashed); }
   return (<div className="ed">
     <div className="edm">
       <input className="ti" placeholder="عنوان المقال" value={a.title} onChange={(e) => S('title', e.target.value)} />
@@ -252,7 +253,7 @@ function Media({ d, load, say }) {
   return (<>
     <div className="fl"><button className="b pri" onClick={() => ref.current.click()}>رفع صور</button><input hidden multiple type="file" accept="image/*" ref={ref} onChange={(e) => { up([...e.target.files]); e.target.value = ''; }} /></div>
     <div className="mg big">{d.media.map((m) => (<div key={m.id}><img src={m.url} alt="" /><input readOnly dir="ltr" value={m.url} onFocus={(e) => e.target.select()} />
-      <button className="b dg" onClick={async () => { if (confirm('حذف الصورة؟')) { await api('media.delete', { id: m.id }); await load(); } }}>حذف</button></div>))}</div>
+      <button className="b dg" onClick={async () => { if (confirm('نقل الصورة إلى سلة المهملات؟')) { const j = await api('media.delete', { id: m.id }); await load(); say('اتنقلت لسلة المهملات', j.trashed); } }}>حذف</button></div>))}</div>
     {!d.media.length && <p className="mt">لا توجد صور.</p>}
   </>);
 }
@@ -351,16 +352,16 @@ function Site({ d, load, say }) {
 function Subs({ d, load, say }) {
   const csv = () => { const t = 'email,date\n' + d.subs.map((s) => `${s.email},${new Date(s.at).toISOString()}`).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/csv' })); a.download = 'subscribers.csv'; a.click(); };
   return (<><div className="fl"><button className="b" onClick={csv}>تصدير CSV</button></div>
-    <table className="tbl"><thead><tr><th>البريد</th><th>التاريخ</th><th></th></tr></thead><tbody>{d.subs.map((s) => (<tr key={s.id}><td dir="ltr">{s.email}</td><td>{fdate(s.at)}</td><td><button className="b dg" onClick={async () => { await api('subs.delete', { id: s.id }); load(); }}>حذف</button></td></tr>))}</tbody></table>
+    <table className="tbl"><thead><tr><th>البريد</th><th>التاريخ</th><th></th></tr></thead><tbody>{d.subs.map((s) => (<tr key={s.id}><td dir="ltr">{s.email}</td><td>{fdate(s.at)}</td><td><button className="b dg" onClick={async () => { const j = await api('subs.delete', { id: s.id }); load(); say('اتنقل لسلة المهملات', j.trashed); }}>حذف</button></td></tr>))}</tbody></table>
     {!d.subs.length && <p className="mt">لا يوجد مشتركون بعد.</p>}</>);
 }
-function Msgs({ d, load }) {
+function Msgs({ d, load, say }) {
   return (<>{d.msgs.map((m) => (<div className={'bx' + (m.read ? '' : ' nw')} key={m.id}>
     <div className="ln"><b>{m.name} <span dir="ltr">&lt;{m.email}&gt;</span></b><em>{fdate(m.at)}</em></div>
     {m.subject && <div><b>{m.subject}</b></div>}<p style={{ whiteSpace: 'pre-wrap' }}>{m.message}</p>
     <div className="fl"><a className="b" href={`mailto:${m.email}?subject=${encodeURIComponent('رد: ' + (m.subject || ''))}`}>رد بالبريد</a>
       <button className="b" onClick={async () => { await api('msgs.update', { id: m.id, read: !m.read }); load(); }}>{m.read ? 'علّم غير مقروء' : 'علّم كمقروء'}</button>
-      <button className="b dg" onClick={async () => { await api('msgs.delete', { id: m.id }); load(); }}>حذف</button></div></div>))}
+      <button className="b dg" onClick={async () => { const j = await api('msgs.delete', { id: m.id }); load(); say('اتنقلت لسلة المهملات', j.trashed); }}>حذف</button></div></div>))}
     {!d.msgs.length && <p className="mt">لا توجد رسائل.</p>}</>);
 }
 function Backup({ d, load, say }) {
@@ -370,7 +371,7 @@ function Backup({ d, load, say }) {
   return (<div className="bx"><h4>نسخة احتياطية</h4><p>حمّل نسخة من المقالات والإعدادات (الصور لا تدخل في النسخة).</p>
     <div className="fl"><button className="b pri" onClick={exp}>تحميل نسخة</button><button className="b" onClick={() => ref.current.click()}>استيراد نسخة</button><input hidden type="file" accept=".json" ref={ref} onChange={(e) => imp(e.target.files[0])} /></div>
     <h4 style={{ marginTop: 24 }}>المقالات التجريبية</h4><p>{d.articles.filter((a) => a.sample).length} مقال تجريبي موجود.</p>
-    <button className="b dg" onClick={async () => { if (confirm('حذف كل المقالات التجريبية؟')) { await api('reset.samples'); load(); say('تم'); } }}>حذف المقالات التجريبية</button></div>);
+    <button className="b dg" onClick={async () => { if (confirm('نقل كل المقالات التجريبية إلى سلة المهملات؟')) { await api('reset.samples'); load(); say('اتنقلت لسلة المهملات'); } }}>حذف المقالات التجريبية</button></div>);
 }
 
 const CSS = `
@@ -404,6 +405,74 @@ const CSS = `
 .mg.big{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));max-height:none;gap:12px}.mg.big>div{background:#fff;padding:8px;display:grid;gap:6px}.mg.big img{height:120px;cursor:default}
 details{background:#fff;padding:12px;margin-top:12px}summary{cursor:pointer;font-weight:800}
 .cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}.cl{display:flex!important;align-items:center;gap:10px}.cl span{flex:1}.cl code{font-size:12px;color:#5f6b76}
+.tr{position:relative}
+.tr-hero{display:flex;align-items:center;gap:18px;background:#0b0d0a;color:#fff;padding:20px 22px;margin-bottom:16px;border-radius:14px;position:relative;overflow:hidden;animation:trIn .5s both}
+.tr-hero:after{content:"";position:absolute;inset-inline-end:-40px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(196,240,25,.22),transparent 65%);pointer-events:none}
+.tr-ico{width:78px;height:78px;border-radius:20px;background:#c4f019;color:#0b0d0a;display:grid;place-items:center;flex:none;box-shadow:0 8px 24px rgba(196,240,25,.28);animation:trPop .6s cubic-bezier(.2,1.4,.4,1) both}
+.tr-ico.has{animation:trPop .6s cubic-bezier(.2,1.4,.4,1) both,trBob 3.2s 1s ease-in-out infinite}
+.tr-bin .lid{transform-origin:40px 13px;transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+.tr-ico:hover .tr-bin .lid,.tr-ebin:hover .tr-bin .lid,.tr-c:hover~.x .lid{transform:rotate(-24deg) translateY(-2px)}
+.tr-bin.full .ln1,.tr-bin.full .ln2{stroke-dasharray:14;animation:trLn 1.4s ease-in-out infinite alternate}.tr-bin.full .ln2{animation-delay:.25s}
+.tr-ht{flex:1;min-width:0}.tr-ht h3{margin:0 0 4px;font-size:24px;font-weight:900;color:#fff}.tr-ht p{margin:0;color:#c9cfc0;line-height:1.7;font-size:14px}.tr-ht b{color:#c4f019}
+.tr-num{text-align:center;padding:0 10px}.tr-num b{display:block;font-size:42px;line-height:1;color:#c4f019;font-weight:900}.tr-num span{font-size:12px;color:#aab2a0}
+.tr-emp{align-self:center}
+.tr-bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px;animation:trIn .5s .08s both}
+.tr-chips{display:flex;gap:6px;flex-wrap:wrap}.tr-chips button{border:0;background:#fff;padding:8px 14px;border-radius:99px;font-weight:800;font-family:inherit;cursor:pointer;box-shadow:inset 0 0 0 1.5px #dfe3d6;transition:all .22s;display:flex;gap:7px;align-items:center}
+.tr-chips button em{font-style:normal;background:#eef1e6;border-radius:99px;padding:1px 8px;font-size:12px;transition:all .22s}
+.tr-chips button:hover{transform:translateY(-2px)}.tr-chips button.on{background:#0b0d0a;color:#c4f019;box-shadow:none}.tr-chips button.on em{background:#c4f019;color:#0b0d0a}
+.tr-tools{display:flex;gap:8px;flex-wrap:wrap}.tr-tools input{min-width:190px}
+.tr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.tr-c{background:#fff;border-radius:14px;overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 1px 0 #e3e7da,0 6px 18px rgba(11,13,10,.06);animation:trCard .55s cubic-bezier(.2,.9,.3,1) both;transition:transform .25s,box-shadow .25s,outline-color .2s;outline:2.5px solid transparent}
+.tr-c:hover{transform:translateY(-4px);box-shadow:0 12px 30px rgba(11,13,10,.14)}
+.tr-c.sl{outline-color:#c4f019;box-shadow:0 0 0 4px rgba(196,240,25,.25)}
+.tr-th{height:150px;background:#e9ecdf;position:relative;overflow:hidden}.tr-th img{width:100%;height:100%;object-fit:cover;transition:transform .6s;filter:grayscale(.55)}.tr-c:hover .tr-th img{transform:scale(1.07);filter:none}
+.tr-ph{display:grid;place-items:center;height:100%;font-size:46px;color:#9aa38b}
+.tr-kd,.tr-st{position:absolute;top:10px;inset-inline-start:10px;background:#0b0d0a;color:#c4f019;font-style:normal;font-weight:800;font-size:12px;padding:3px 10px;border-radius:99px}.tr-st{inset-inline-start:auto;inset-inline-end:10px;background:#fff;color:#0b0d0a}
+.tr-chk{position:absolute;top:10px;inset-inline-end:10px;z-index:3;cursor:pointer}.tr-st{top:auto;bottom:10px}
+.tr-chk input{position:absolute;opacity:0}.tr-chk i{display:block;width:24px;height:24px;border-radius:7px;background:rgba(255,255,255,.92);box-shadow:inset 0 0 0 2px #0b0d0a;transition:all .2s}
+.tr-chk input:checked+i{background:#c4f019;transform:scale(1.1)}.tr-chk input:checked+i:after{content:"✓";display:block;text-align:center;font-weight:900;line-height:24px}
+.tr-bd{padding:14px 16px 6px;flex:1;display:flex;flex-direction:column;gap:6px}.tr-tt{font-size:16px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tr-ex{margin:0;color:#5b6350;font-size:13.5px;line-height:1.7;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tr-mt{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:#7a8270}.tr-mt .ed{color:#0b6b2a;font-weight:800}
+.tr-life{position:relative;height:22px;background:#eef1e6;border-radius:99px;overflow:hidden;margin-top:4px}.tr-life i{position:absolute;inset-block:0;inset-inline-start:0;background:linear-gradient(90deg,#c4f019,#9ed60c);border-radius:99px;animation:trFill 1.1s cubic-bezier(.2,.9,.3,1) both;transform-origin:right}
+.tr-life small{position:relative;display:block;text-align:center;font-weight:800;font-size:11.5px;line-height:22px;color:#0b0d0a}
+.tr-life.warn i{background:linear-gradient(90deg,#ffc107,#ff9800)}.tr-life.crit i{background:linear-gradient(90deg,#ff6b6b,#d9202c);animation:trFill 1.1s both,trPulse 1.4s 1s infinite}.tr-life.crit small{color:#fff}
+.tr-ac{display:flex;gap:6px;flex-wrap:wrap;padding:10px 16px 16px}
+.tr-c.out-restore{animation:trOutR .42s ease-in forwards}.tr-c.out-purge{animation:trOutP .42s ease-in forwards}
+.tr-fab{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0b0d0a;color:#fff;padding:10px 14px;border-radius:16px;display:flex;gap:8px;align-items:center;z-index:900;box-shadow:0 14px 40px rgba(0,0,0,.35);animation:trUp .35s cubic-bezier(.2,1.2,.4,1) both}.tr-fab b{color:#c4f019;padding:0 8px}
+.tr-empty{text-align:center;padding:60px 20px;animation:trIn .5s both}.tr-ebin{width:150px;height:150px;border-radius:50%;background:#eef1e6;color:#0b0d0a;display:grid;place-items:center;margin:0 auto 18px;animation:trBob 3.4s ease-in-out infinite}
+.tr-empty h4{font-size:24px;margin:0 0 6px;font-weight:900}.tr-empty p{color:#5b6350;max-width:420px;margin:0 auto;line-height:1.8}
+.tr-skel{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}.tr-skel i{height:280px;border-radius:14px;background:linear-gradient(100deg,#e9ecdf 30%,#f6f8ef 50%,#e9ecdf 70%);background-size:300% 100%;animation:trSk 1.3s infinite}
+.tr-mb{position:fixed;inset:0;background:rgba(5,6,5,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:grid;place-items:center;z-index:99990;animation:trFade .2s both}
+.tr-md{background:#fff;border-radius:18px;padding:26px 28px;max-width:400px;width:90%;text-align:center;animation:trPopM .35s cubic-bezier(.2,1.3,.4,1) both}.tr-md h4{margin:8px 0 6px;font-size:22px;font-weight:900}.tr-md p{color:#5b6350;line-height:1.8;margin:0 0 18px}
+.tr-mi{width:84px;height:84px;border-radius:50%;background:#ffe9ea;color:#d9202c;display:grid;place-items:center;margin:0 auto;animation:trShake .6s .2s both}.tr-mb2{display:flex;gap:10px;justify-content:center}.tr-solid{background:#d9202c!important;color:#fff!important;border-color:#d9202c!important}
+.tr-dw-w{position:fixed;inset:0;background:rgba(5,6,5,.45);z-index:99980;animation:trFade .2s both}
+.tr-dw{position:absolute;inset-block:0;inset-inline-start:0;width:min(640px,100%);background:#f6f8ef;display:flex;flex-direction:column;box-shadow:0 0 60px rgba(0,0,0,.35);animation:trDw .4s cubic-bezier(.2,.9,.3,1) both}
+.tr-dh{background:#0b0d0a;color:#fff;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}.tr-dh small{display:block;color:#c4f019;font-weight:800;margin-bottom:3px}.tr-dh b{font-size:17px;line-height:1.5}
+.tr-x{border:0;background:rgba(255,255,255,.12);color:#fff;width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:16px;transition:all .2s}.tr-x:hover{background:#d9202c;transform:rotate(90deg)}
+.tr-db{flex:1;overflow:auto;padding:16px 20px;display:grid;gap:10px;align-content:start}.tr-f{display:grid;gap:5px;font-weight:800;font-size:13px}.tr-f input,.tr-f select,.tr-f textarea,.tr-body{width:100%;box-sizing:border-box;font-weight:400}
+.tr-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tr-sec{font-weight:900;margin-top:8px;padding-top:10px;border-top:2px solid #dfe3d6}.tr-body{font-family:inherit;line-height:1.9;padding:10px}
+.tr-tabs{display:flex;gap:4px;background:#e9ecdf;padding:4px;border-radius:10px;width:max-content}.tr-tabs button{border:0;background:none;padding:6px 16px;border-radius:7px;font-weight:800;font-family:inherit;cursor:pointer;transition:all .2s}.tr-tabs button.on{background:#0b0d0a;color:#c4f019}
+.tr-pv{background:#fff;padding:14px 18px;border-radius:10px;min-height:260px;animation:trIn .3s both}.tr-big{width:100%;max-height:260px;object-fit:contain;background:#e9ecdf;border-radius:10px}.tr-ck{display:flex;gap:18px;font-weight:800}
+.tr-df{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 20px;background:#fff;border-top:1px solid #dfe3d6}.tr-hint{margin-inline-start:auto;font-size:12px;color:#7a8270}
+@keyframes trIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes trCard{from{opacity:0;transform:translateY(22px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes trPop{from{opacity:0;transform:scale(.5) rotate(-12deg)}to{opacity:1;transform:none}}
+@keyframes trBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes trLn{from{stroke-dashoffset:0}to{stroke-dashoffset:7}}
+@keyframes trFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes trPulse{50%{opacity:.55}}
+@keyframes trOutR{0%{opacity:1}35%{transform:translateY(-10px) scale(1.03);box-shadow:0 0 0 4px #c4f019}100%{opacity:0;transform:translateY(-60px) scale(.9);filter:blur(3px)}}
+@keyframes trOutP{0%{opacity:1}25%{transform:translateX(7px)}50%{transform:translateX(-7px) scale(.97)}100%{opacity:0;transform:translateY(50px) scale(.6) rotate(5deg);filter:blur(3px)}}
+@keyframes trUp{from{opacity:0;transform:translate(-50%,40px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes trFade{from{opacity:0}to{opacity:1}}
+@keyframes trPopM{from{opacity:0;transform:scale(.8) translateY(20px)}to{opacity:1;transform:none}}
+@keyframes trShake{20%{transform:rotate(-10deg)}40%{transform:rotate(9deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(4deg)}}
+@keyframes trDw{from{transform:translateX(-100%)}to{transform:none}}
+@keyframes trSk{to{background-position:-300% 0}}
+.toast{display:flex;gap:14px;align-items:center;animation:trUp2 .3s both}.toast button{border:0;background:#c4f019;color:#0b0d0a;font-weight:900;padding:4px 12px;border-radius:6px;cursor:pointer;font-family:inherit}
+@keyframes trUp2{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@media(max-width:700px){.tr-hero{flex-wrap:wrap}.tr-2{grid-template-columns:1fr}.tr-grid{grid-template-columns:1fr}.tr-fab{width:92%;flex-wrap:wrap;justify-content:center}}
 .toast{position:fixed;bottom:20px;inset-inline-start:20px;background:#0b0d0a;color:#c4f019;padding:12px 20px;font-weight:800;z-index:99999}
 
 .lgw{min-height:100%;position:relative;display:flex;align-items:center;justify-content:flex-start;padding:28px 6vw;background:#050605 url(/login-hero.jpg) 12% center/cover no-repeat;overflow:hidden}
@@ -506,9 +575,148 @@ function Users({ say }) {
   </div>);
 }
 
+/* ---------- سلة المهملات ---------- */
+const TKIND = { article: 'مقال', media: 'صورة', msg: 'رسالة', sub: 'مشترك' };
+const TDAY = 864e5, TTTL = 30 * TDAY;
+const agoT = (t) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); if (m < 1) return 'الآن'; if (m < 60) return `من ${m.toLocaleString('ar-EG')} دقيقة`; const h = Math.round(m / 60); if (h < 24) return `من ${h.toLocaleString('ar-EG')} ساعة`; return `من ${Math.round(h / 24).toLocaleString('ar-EG')} يوم`; };
+function CountUp({ n }) {
+  const [v, setV] = useState(0);
+  useEffect(() => { let f = 0, raf; const from = v, to = n; const t0 = performance.now(); const step = (t) => { f = Math.min(1, (t - t0) / 600); setV(Math.round(from + (to - from) * (1 - Math.pow(1 - f, 3)))); if (f < 1) raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); return () => cancelAnimationFrame(raf); }, [n]);
+  return <>{v.toLocaleString('ar-EG')}</>;
+}
+function BinSvg({ full, size = 44 }) {
+  return (<svg className={'tr-bin' + (full ? ' full' : '')} viewBox="0 0 48 48" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <g className="lid"><path d="M8 13h32" /><path d="M18 13V9h12v4" /></g>
+    <path d="M11 17l2.2 24a3 3 0 003 2.700h15.600a3 3 0 003-2.700L37 17" />
+    <path className="ln1" d="M20 22v14" /><path className="ln2" d="M28 22v14" />
+  </svg>);
+}
+function TModal({ children, onClose }) {
+  useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
+  return <div className="tr-mb" onMouseDown={(e) => e.target === e.currentTarget && onClose()}><div className="tr-md" role="dialog">{children}</div></div>;
+}
+function TrashEdit({ d, item, onClose, onSave }) {
+  const a = item.data; const isA = item.kind === 'article';
+  const [f, setF] = useState(() => item.kind === 'article' ? { title: a.title || '', slug: a.slug || '', excerpt: a.excerpt || '', body: a.body || '', category: a.category || 'news', author: a.author || 'lammah', tags: (a.tags || []).join('، '), image: a.image || '', seoTitle: a.seoTitle || '', seoDesc: a.seoDesc || '', imgCaption: a.imgCaption || '', srcName: a.srcName || '', srcUrl: a.srcUrl || '', imgNote: a.imgNote || '', imgTitle: a.imgTitle || '', imgUrl: a.imgUrl || '', imgAuthor: a.imgAuthor || '', imgLic: a.imgLic || '', featured: !!a.featured, breaking: !!a.breaking }
+    : item.kind === 'media' ? { name: a.name || '' } : item.kind === 'sub' ? { email: a.email || '' } : { name: a.name || '', email: a.email || '', subject: a.subject || '', message: a.message || '' });
+  const [pv, setPv] = useState(false); const [busy, setBusy] = useState(false); const [dirty, setDirty] = useState(false);
+  const S = (k, v) => { setF((x) => ({ ...x, [k]: v })); setDirty(true); };
+  const T = (k, l, ph, ltr) => <label className="tr-f"><span>{l}</span><input value={f[k]} dir={ltr ? 'ltr' : undefined} placeholder={ph} onChange={(e) => S(k, e.target.value)} /></label>;
+  const patch = () => isA ? { ...f, tags: f.tags.split(/[,،]/).map((x) => x.trim()).filter(Boolean) } : f;
+  async function go(mode) { setBusy(true); await onSave(item, patch(), mode); setBusy(false); }
+  return (<div className="tr-dw-w" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <aside className="tr-dw">
+      <div className="tr-dh"><div><small>تعديل داخل السلة · {TKIND[item.kind]}</small><b>{item.title || '(بدون عنوان)'}</b></div><button className="tr-x" onClick={onClose} aria-label="إغلاق">✕</button></div>
+      <div className="tr-db">
+        {isA ? (<>
+          {T('title', 'العنوان')}
+          <div className="tr-2">{T('slug', 'الرابط (slug)', '', true)}
+            <label className="tr-f"><span>القسم</span><select value={f.category} onChange={(e) => S('category', e.target.value)}>{d.cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label></div>
+          <label className="tr-f"><span>الملخص</span><textarea rows="2" value={f.excerpt} onChange={(e) => S('excerpt', e.target.value)} /></label>
+          <div className="tr-tabs"><button className={!pv ? 'on' : ''} onClick={() => setPv(false)}>كتابة</button><button className={pv ? 'on' : ''} onClick={() => setPv(true)}>معاينة</button></div>
+          {pv ? <div className="tr-pv body" dangerouslySetInnerHTML={{ __html: md(f.body) }} /> : <textarea className="tr-body" rows="14" value={f.body} onChange={(e) => S('body', e.target.value)} />}
+          <div className="tr-2"><label className="tr-f"><span>الكاتب</span><select value={f.author} onChange={(e) => S('author', e.target.value)}>{d.authors.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+            {T('tags', 'الوسوم (بفاصلة)')}</div>
+          <div className="tr-sec">الصورة</div>
+          {T('image', 'رابط الغلاف', '', true)}{T('imgCaption', 'تعليق الصورة')}
+          <div className="tr-2">{T('imgAuthor', 'المصوّر')}{T('imgLic', 'الترخيص')}</div>
+          <div className="tr-2">{T('imgTitle', 'عنوان الملف')}{T('imgUrl', 'رابط الملف', '', true)}</div>
+          {T('imgNote', 'ملاحظة الصورة')}
+          <div className="tr-sec">المصدر والـ SEO</div>
+          <div className="tr-2">{T('srcName', 'اسم المصدر')}{T('srcUrl', 'رابط المصدر', '', true)}</div>
+          {T('seoTitle', 'عنوان SEO')}{T('seoDesc', 'وصف SEO')}
+          <div className="tr-ck"><label><input type="checkbox" checked={f.breaking} onChange={(e) => S('breaking', e.target.checked)} /> عاجل</label><label><input type="checkbox" checked={f.featured} onChange={(e) => S('featured', e.target.checked)} /> مثبّت</label></div>
+        </>) : item.kind === 'media' ? (<>{<img className="tr-big" src={a.url} alt="" />}{T('name', 'اسم الصورة')}</>)
+          : item.kind === 'sub' ? T('email', 'البريد', '', true)
+          : (<>{T('name', 'الاسم')}{T('email', 'البريد', '', true)}{T('subject', 'الموضوع')}<label className="tr-f"><span>الرسالة</span><textarea rows="8" value={f.message} onChange={(e) => S('message', e.target.value)} /></label></>)}
+      </div>
+      <div className="tr-df">
+        <button className="b pri" disabled={busy || !dirty} onClick={() => go('save')}>{busy ? '...' : 'حفظ في السلة'}</button>
+        <button className="b" disabled={busy} onClick={() => go('restore')}>حفظ واستعادة</button>
+        {isA && <button className="b" disabled={busy} onClick={() => go('draft')}>حفظ واستعادة كمسودة</button>}
+        <span className="tr-hint">{dirty ? 'فيه تعديلات لسه ما اتحفظتش' : 'كل شيء محفوظ'}</span>
+      </div>
+    </aside></div>);
+}
+function Trash({ d, load, say }) {
+  const [items, setItems] = useState(null); const [canPurge, setCanPurge] = useState(false);
+  const [kind, setKind] = useState('all'); const [q, setQ] = useState(''); const [sort, setSort] = useState('new');
+  const [sel, setSel] = useState([]); const [leaving, setLeaving] = useState({}); const [edit, setEdit] = useState(null); const [ask, setAsk] = useState(null); const [lidTick, setLidTick] = useState(0);
+  const ld = useCallback(async () => { const j = await api('trash.list'); if (j.ok) { setItems(j.items); setCanPurge(j.canPurge); } else setItems([]); }, []);
+  useEffect(() => { ld(); }, [ld]);
+  if (!items) return <div className="tr-skel">{[0, 1, 2, 3].map((i) => <i key={i} style={{ animationDelay: i * 120 + 'ms' }} />)}</div>;
+  const cnt = (k) => items.filter((x) => k === 'all' || x.kind === k).length;
+  let list = items.filter((x) => (kind === 'all' || x.kind === kind) && (!q || (x.title || '').includes(q) || JSON.stringify(x.data).includes(q)));
+  if (sort === 'old') list = [...list].sort((a, b) => a.deletedAt - b.deletedAt); else if (sort === 'soon') list = [...list].sort((a, b) => a.deletedAt - b.deletedAt);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const tg = (id) => setSel((s) => s.includes(id) ? s.filter((x) => x !== id) : [...s, id]);
+  async function act(ids, type, opt = {}) {
+    setLeaving((l) => { const n = { ...l }; ids.forEach((i) => { n[i] = type; }); return n; }); await sleep(420);
+    let j;
+    if (type === 'restore') j = await api('trash.restore', { ids, asDraft: !!opt.draft }); else j = await api('trash.purge', { ids });
+    setLeaving((l) => { const n = { ...l }; ids.forEach((i) => delete n[i]); return n; });
+    if (!j.ok) { say(j.error || 'حصلت مشكلة'); return ld(); }
+    setSel((s) => s.filter((x) => !ids.includes(x))); setLidTick((x) => x + 1); await ld(); load();
+    say(type === 'restore' ? (ids.length > 1 ? `اتسترجعوا ${ids.length.toLocaleString('ar-EG')} عناصر` : 'تمت الاستعادة ✓') : 'اتمسح نهائيًا');
+  }
+  async function empty() { setAsk(null); const ids = items.map((x) => x.id); setLeaving(Object.fromEntries(ids.map((i) => [i, 'purge']))); await sleep(520); const j = await api('trash.empty'); setLeaving({}); if (!j.ok) say(j.error); await ld(); load(); say('اتفضّت السلة'); }
+  async function saveEdit(item, patch, mode) {
+    const j = await api('trash.update', { id: item.id, patch }); if (!j.ok) { say(j.error || 'تعذر الحفظ'); return; }
+    if (mode === 'save') { setItems((x) => x.map((i) => i.id === item.id ? j.item : i)); setEdit(j.item); say('اتحفظت التعديلات'); return; }
+    setEdit(null); await act([item.id], 'restore', { draft: mode === 'draft' });
+  }
+  const chips = [['all', 'الكل'], ['article', 'مقالات'], ['media', 'صور'], ['msg', 'رسائل'], ['sub', 'مشتركون']].filter(([k]) => k === 'all' || cnt(k));
+  const cat = (id) => (d.cats.find((c) => c.id === id) || {}).name || id;
+  return (<div className="tr">
+    <div className="tr-hero">
+      <div className={'tr-ico' + (items.length ? ' has' : '')} key={lidTick}><BinSvg full={items.length > 0} size={54} /></div>
+      <div className="tr-ht"><h3>سلة المهملات</h3>
+        <p>أي حاجة بتتحذف بتفضل هنا <b>30 يوم</b> وبعدها تتمسح تلقائيًا. تقدر ترجّعها أو تعدّل فيها وهي في السلة.</p></div>
+      <div className="tr-num"><b><CountUp n={items.length} /></b><span>عنصر في السلة</span></div>
+      {canPurge && items.length > 0 && <button className="b dg tr-emp" onClick={() => setAsk({ t: 'empty' })}>إفراغ السلة</button>}
+    </div>
+    {items.length > 0 && <div className="tr-bar">
+      <div className="tr-chips">{chips.map(([k, l]) => <button key={k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>{l}<em>{cnt(k).toLocaleString('ar-EG')}</em></button>)}</div>
+      <div className="tr-tools"><input placeholder="بحث داخل السلة" value={q} onChange={(e) => setQ(e.target.value)} />
+        <select value={sort} onChange={(e) => setSort(e.target.value)}><option value="new">الأحدث حذفًا</option><option value="old">الأقدم حذفًا</option></select>
+        <button className="b" onClick={() => setSel(sel.length === list.length ? [] : list.map((x) => x.id))}>{sel.length === list.length && list.length ? 'إلغاء التحديد' : 'تحديد الكل'}</button></div>
+    </div>}
+    {!items.length ? (<div className="tr-empty"><div className="tr-ebin"><BinSvg size={96} /></div><h4>السلة فاضية</h4><p>أي مقال أو صورة أو رسالة تتحذف هتلاقيها هنا، وتقدر ترجعها خلال 30 يوم.</p></div>)
+      : (<div className="tr-grid">{list.map((x, i) => {
+        const left = TTTL - (Date.now() - x.deletedAt); const pct = Math.max(2, Math.min(100, left / TTTL * 100)); const days = Math.max(0, Math.ceil(left / TDAY));
+        const dt = x.data || {}; const img = x.kind === 'article' ? dt.image : x.kind === 'media' ? dt.url : '';
+        return (<div key={x.id} className={`tr-c k-${x.kind}${sel.includes(x.id) ? ' sl' : ''}${leaving[x.id] ? ' out-' + leaving[x.id] : ''}`} style={{ animationDelay: Math.min(i, 12) * 45 + 'ms' }}>
+          <label className="tr-chk"><input type="checkbox" checked={sel.includes(x.id)} onChange={() => tg(x.id)} /><i /></label>
+          <div className="tr-th">{img ? <img src={img} alt="" loading="lazy" /> : <span className="tr-ph">{x.kind === 'sub' ? '@' : x.kind === 'msg' ? '✉' : '📰'}</span>}<em className="tr-kd">{TKIND[x.kind]}</em>
+            {x.kind === 'article' && dt.status && <em className="tr-st">{STATUS[dt.status] || dt.status}</em>}</div>
+          <div className="tr-bd"><b className="tr-tt">{x.title || '(بدون عنوان)'}</b>
+            <p className="tr-ex">{x.kind === 'article' ? (dt.excerpt || '') : x.kind === 'msg' ? `${dt.name || ''} · ${dt.email || ''}` : x.kind === 'media' ? `${Math.round((dt.size || 0) / 1024)} KB` : fdate(dt.at)}</p>
+            <div className="tr-mt"><span>حُذف {agoT(x.deletedAt)}{x.deletedBy ? ' · ' + x.deletedBy : ''}</span>{x.kind === 'article' && <span>{cat(dt.category)}</span>}{x.editedAt && <span className="ed">اتعدّل في السلة</span>}</div>
+            <div className={'tr-life' + (days <= 2 ? ' crit' : days <= 7 ? ' warn' : '')}><i style={{ width: pct + '%' }} /><small>يتمسح بعد {days.toLocaleString('ar-EG')} يوم</small></div></div>
+          <div className="tr-ac"><button className="b pri" onClick={() => act([x.id], 'restore')}>استعادة</button>
+            {x.kind === 'article' && <button className="b" onClick={() => act([x.id], 'restore', { draft: true })}>كمسودة</button>}
+            <button className="b" onClick={() => setEdit(x)}>تعديل</button>
+            {canPurge && <button className="b dg" onClick={() => setAsk({ t: 'purge', ids: [x.id], n: x.title })}>حذف نهائي</button>}</div>
+        </div>);
+      })}{!list.length && <p className="mt">مفيش نتائج للبحث.</p>}</div>)}
+    {sel.length > 0 && <div className="tr-fab"><b>{sel.length.toLocaleString('ar-EG')} محدد</b>
+      <button className="b pri" onClick={() => act(sel, 'restore')}>استعادة المحدد</button>
+      {canPurge && <button className="b dg" onClick={() => setAsk({ t: 'purge', ids: sel })}>حذف نهائي</button>}
+      <button className="b" onClick={() => setSel([])}>إلغاء</button></div>}
+    {edit && <TrashEdit d={d} item={edit} onClose={() => setEdit(null)} onSave={saveEdit} />}
+    {ask && <TModal onClose={() => setAsk(null)}>
+      <div className="tr-mi"><BinSvg size={52} full /></div>
+      <h4>{ask.t === 'empty' ? 'إفراغ السلة بالكامل؟' : 'حذف نهائي؟'}</h4>
+      <p>{ask.t === 'empty' ? `هيتمسح ${items.length.toLocaleString('ar-EG')} عنصر نهائيًا ومش هتقدر ترجعهم.` : `هيتمسح ${(ask.ids || []).length.toLocaleString('ar-EG')} عنصر نهائيًا ومش هتقدر ترجعه.`}</p>
+      <div className="tr-mb2"><button className="b" onClick={() => setAsk(null)}>إلغاء</button>
+        <button className="b dg tr-solid" onClick={() => ask.t === 'empty' ? empty() : (setAsk(null), act(ask.ids, 'purge'))}>{ask.t === 'empty' ? 'أيوه، افضّي السلة' : 'أيوه، احذف نهائيًا'}</button></div>
+    </TModal>}
+  </div>);
+}
+
 function Audit() {
   const [log, setLog] = useState(null); const [q, setQ] = useState('');
-  const LBL = { 'login.ok': 'دخول', 'login.fail': 'محاولة دخول فاشلة', 'login.blocked': 'دخول مرفوض (موقوف)', 'article.save': 'حفظ مقال', 'article.delete': 'حذف مقال', 'article.bulk': 'تعديل جماعي', 'settings.save': 'تعديل الإعدادات', 'cats.save': 'تعديل الأقسام', 'authors.save': 'تعديل الكتّاب', 'pages.save': 'تعديل الصفحات', 'media.upload': 'رفع صورة', 'media.delete': 'حذف صورة', 'users.save': 'حفظ حساب', 'users.delete': 'حذف حساب', 'user.disable': 'إيقاف حساب', 'user.enable': 'تفعيل حساب', 'role.save': 'حفظ دور', 'roles.delete': 'حذف دور', import: 'استيراد', export: 'تصدير', 'reset.samples': 'حذف التجريبي' };
+  const LBL = { 'login.ok': 'دخول', 'login.fail': 'محاولة دخول فاشلة', 'login.blocked': 'دخول مرفوض (موقوف)', 'article.save': 'حفظ مقال', 'article.delete': 'نقل مقال للسلة', 'trash.restore': 'استعادة من السلة', 'trash.purge': 'حذف نهائي من السلة', 'trash.empty': 'إفراغ السلة', 'trash.update': 'تعديل داخل السلة', 'article.bulk': 'تعديل جماعي', 'settings.save': 'تعديل الإعدادات', 'cats.save': 'تعديل الأقسام', 'authors.save': 'تعديل الكتّاب', 'pages.save': 'تعديل الصفحات', 'media.upload': 'رفع صورة', 'media.delete': 'نقل صورة للسلة', 'users.save': 'حفظ حساب', 'users.delete': 'حذف حساب', 'user.disable': 'إيقاف حساب', 'user.enable': 'تفعيل حساب', 'role.save': 'حفظ دور', 'roles.delete': 'حذف دور', import: 'استيراد', export: 'تصدير', 'reset.samples': 'حذف التجريبي' };
   useEffect(() => { api('audit.list').then((j) => setLog(j.ok ? j.log : [])); }, []);
   if (!log) return <p>جاري التحميل...</p>;
   const l = log.filter((x) => !q || (LBL[x.act] || x.act).includes(q) || String(x.who).includes(q) || String(x.info).includes(q));
