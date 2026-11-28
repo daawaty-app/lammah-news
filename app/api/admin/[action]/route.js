@@ -33,7 +33,7 @@ export async function POST(req, { params }) {
   if (action === 'logout') { ck.delete('lm_admin'); return Response.json({ ok: true }); }
   const me = checkToken(ck.get('lm_admin')?.value);
   if (!me) return bad('غير مصرح', 401);
-  let perms = null; let roleName = 'المالك';
+  let perms = null; let roleName = 'مهند';
   if (me.role === 'editor') {
     const u = J((await hgetall('lm:users'))[me.user]);
     const r = u && J((await hgetall('lm:roles'))[u.role]);
