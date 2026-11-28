@@ -5,7 +5,7 @@ import { Newsletter } from '@/components/Client';
 import { MatchesWidget } from '@/components/Matches';
 import { getMatches } from '@/lib/matches';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 export default async function Home() {
   const s = await getSettings(); const cats = await getCats();
   const arts = await publishedArticles();
@@ -39,7 +39,7 @@ export default async function Home() {
         ))}
       </div>
     </div></section>
-    {s.matchesOn && ms.length > 0 && (<section className="mwrap"><div className="w"><div className="mwh"><b>مباريات اليوم</b><Link href="/matches">كل المباريات ←</Link></div><MatchesWidget initial={ms} /></div></section>)}
+    {s.matchesOn && (<section className="mwrap"><div className="w"><div className="mwh"><b>مباريات اليوم</b><Link href="/matches">كل المباريات ←</Link></div>{ms.length ? <MatchesWidget initial={ms} /> : <p style={{ padding: '14px 0', color: '#777' }}>لا توجد مباريات اليوم في البطولات المتابعة. المباريات القادمة في صفحة المباريات.</p>}</div></section>)}
     {false && (
       <section className="stats"><div className="w">
         <div className="rv"><b data-count={arts.length}>0</b><span>مقال منشور</span></div>
