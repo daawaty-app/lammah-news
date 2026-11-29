@@ -47,7 +47,7 @@ export async function POST(req, { params }) {
       'media.upload': ['media'], 'media.delete': ['media.delete'], 'audit.list': ['audit'], 'cats.save': ['taxonomy'], 'authors.save': ['taxonomy'], 'pages.save': ['pages'], 'settings.save': ['settings'],
       'trash.list': ['articles.delete', 'media.delete', 'inbox'], 'trash.restore': ['articles.delete', 'media.delete', 'inbox'], 'trash.update': ['articles.delete', 'media.delete', 'inbox'], 'subs.delete': ['inbox'], 'msgs.update': ['inbox'], 'msgs.delete': ['inbox'], 'export': ['backup'], 'import': ['backup'], 'img.restore': ['backup'], 'reset.samples': ['backup'],
     };
-    if (['bootstrap', 'stats'].includes(action)) { /* any account */ }
+    if (['bootstrap', 'stats', 'pw.request', 'pw.status'].includes(action)) { /* any account */ }
     else if (!need[action] || !need[action].some((x) => perms.has(x))) return bad('ليس لديك صلاحية لهذا الإجراء', 403);
   }
   const can = (x) => !perms || perms.has(x);
@@ -72,6 +72,32 @@ export async function POST(req, { params }) {
       if (pw && pw.length < 8) return bad('الباسورد 8 حروف على الأقل');
       let salt = ex?.salt, hash = ex?.hash; if (pw) { salt = crypto.randomBytes(16).toString('hex'); hash = hashPw(pw, salt); }
       await hset('lm:users', un, JSON.stringify({ name: b.name || un, role: b.role, salt, hash, at: ex?.at || Date.now() })); return ok();
+    }
+    case 'pw.request': {
+      if (me.role === 'owner') return bad('المالك بيغيّر كلمته من إعدادات السيرفر');
+      const cur = String(b.current || ''); const nw = String(b.password || '');
+      if (nw.length < 8) return bad('الكلمة الجديدة 8 حروف على الأقل');
+      if (nw === cur) return bad('الكلمة الجديدة لازم تختلف عن الحالية');
+      const u = J((await hgetall('lm:users'))[me.user]); if (!u || !pwOk(cur, u.salt, u.hash)) return bad('كلمة السر الحالية غلط');
+      const salt = crypto.randomBytes(16).toString('hex');
+      await hset('lm:pwreq', me.user, JSON.stringify({ user: me.user, name: u.name || me.user, salt, hash: hashPw(nw, salt), at: Date.now() }));
+      await audit(me.user, me.role, 'pw.request', 'طلب تغيير كلمة السر'); return ok();
+    }
+    case 'pw.status': { const r = J((await hgetall('lm:pwreq'))[me.user]); return ok({ pending: !!r, at: r?.at || 0 }); }
+    case 'pw.list': {
+      if (me.role !== 'owner') return bad('للمالك فقط', 403);
+      const o = await hgetall('lm:pwreq'); return ok({ reqs: Object.values(o).map(J).filter(Boolean).map((r) => ({ user: r.user, name: r.name, at: r.at })).sort((a, b) => b.at - a.at) });
+    }
+    case 'pw.approve': {
+      if (me.role !== 'owner') return bad('للمالك فقط', 403);
+      const un = String(b.user || ''); const r = J((await hgetall('lm:pwreq'))[un]); if (!r) return bad('الطلب مش موجود');
+      const u = J((await hgetall('lm:users'))[un]); if (!u) { await hdel('lm:pwreq', un); return bad('الحساب مش موجود'); }
+      await hset('lm:users', un, JSON.stringify({ ...u, salt: r.salt, hash: r.hash })); await hdel('lm:pwreq', un);
+      await audit(me.user, me.role, 'pw.approve', un); return ok();
+    }
+    case 'pw.reject': {
+      if (me.role !== 'owner') return bad('للمالك فقط', 403);
+      const un = String(b.user || ''); await hdel('lm:pwreq', un); await audit(me.user, me.role, 'pw.reject', un); return ok();
     }
     case 'users.delete': if (me.role !== 'owner') return bad('للمالك فقط', 403); await hdel('lm:users', String(b.user)); return ok();
     case 'roles.save': {

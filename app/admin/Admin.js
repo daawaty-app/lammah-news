@@ -77,11 +77,12 @@ function Panel() {
   const T = owner ? [...T0, ['users', 'الأدوار والحسابات']] : T0.filter((x) => vis[x[0]]);
   const GRP = { dash: 'عام', articles: 'المحتوى', seo: 'المحتوى', cats: 'المحتوى', authors: 'المحتوى', media: 'المحتوى', pages: 'المحتوى', menu: 'الموقع', look: 'الموقع', site: 'الموقع', subs: 'التواصل', msgs: 'التواصل', trash: 'الإدارة', backup: 'الإدارة', audit: 'الإدارة', users: 'الإدارة' };
   const ctx = { d, load, say, setEdit, setTab };
+  const [pw, setPw] = useState(false);
   return (<div className={'shell' + (cmp ? ' cmp' : '')} style={{ zoom: z / 100, '--z': z / 100 }}>
     <aside className={'sd' + (nav ? ' o' : '')}>
       <div className="sdh"><img src="/logo.png" alt="" /><small>{d.roleName}{d.me && d.role !== 'owner' ? ' · ' + d.me : ''}</small></div>
       {T.map(([k, l], i) => <div key={k} className="sdi">{GRP[k] !== GRP[T[i - 1]?.[0]] && <div className="sdg">{GRP[k]}</div>}<button className={tab === k && !edit ? 'on' : ''} onClick={() => { setTab(k); setEdit(null); setNav(false); }}><Ico k={k} />{l}</button></div>)}
-      <div className="sdf"><a href="/" target="_blank">فتح الموقع ↗</a><button onClick={async () => { await api('logout'); location.reload(); }}>خروج</button></div>
+      <div className="sdf"><a href="/" target="_blank">فتح الموقع ↗</a>{!owner && <button onClick={() => setPw(true)}>تغيير كلمة السر</button>}<button onClick={async () => { await api('logout'); location.reload(); }}>خروج</button></div>
     </aside>
     {nav && <div className="sdbk" onClick={() => setNav(false)} />}
     <section className="mn">
@@ -97,6 +98,7 @@ function Panel() {
           tab === 'trash' && vis.trash ? <Trash {...ctx} /> : tab === 'audit' && P('audit') ? <Audit /> : tab === 'users' && owner ? <Users {...ctx} /> : tab === 'subs' ? <Subs {...ctx} /> : tab === 'msgs' ? <Msgs {...ctx} /> : <Backup {...ctx} />}
       </div>
     </section>
+    {pw && <PwModal say={say} close={() => setPw(false)} />}
     {toast && <div className="toast" key={toast.m + (toast.u || []).join()}><span>{toast.m}</span>{toast.u && toast.u.length > 0 && <button onClick={() => undo(toast.u)}>تراجع</button>}</div>}
   </div>);
 }
@@ -678,6 +680,10 @@ details{background:#fff;padding:12px;margin-top:12px}summary{cursor:pointer;font
 .dmg{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}.dmg .bx{margin:0;border:1px solid #e3e7da}.dmg .bx h4{font-size:15px;display:flex;flex-direction:column;gap:2px;padding-bottom:10px;border-bottom:1px solid #eef1e8;margin-bottom:12px}.dmg .bx h4 small{font-weight:400;font-size:12px;color:#6b7560}.dmx{grid-row:span 2}.dmr{display:flex;align-items:center;gap:8px;background:#f7f9f2;border:1px solid #e8ecdf;border-radius:10px;padding:6px 8px;margin-bottom:8px}.dmr input{margin:0;min-width:0;flex:1}.dmn{width:24px;height:24px;border-radius:50%;background:#0b0d0a;color:#c4f019;font-size:12px;font-weight:700;display:grid;place-items:center;flex:none}.dmg .ck{display:flex;align-items:center;gap:10px;background:#f7f9f2;border:1px solid #e8ecdf;border-radius:10px;padding:10px 12px;margin:8px 0}.dmsv{grid-column:1/-1;position:sticky;bottom:10px;display:flex;justify-content:flex-start}.dmsv .b{padding:11px 28px;box-shadow:0 6px 20px rgba(11,13,10,.18)}@media(max-width:900px){.dmg{grid-template-columns:1fr}.dmx{grid-row:auto}}
 .seo-c{display:grid;gap:8px}.seo-c button{background:#fff;border:1px solid #e3e6dc;border-radius:12px;font-family:inherit;font-weight:800;padding:10px 16px;cursor:pointer;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-direction:row-reverse;min-width:130px;box-shadow:0 1px 2px #0001}.seo-c button.on{background:#f4f9e4;border-color:#C4F019}.seo-c button b{font-size:22px;display:inline-block;min-width:28px;text-align:center}.seo-c .dsg{color:#4f8200}.seo-c .dsm{color:#b97a00}.seo-c .dsr{color:#c4151f}
 @media(max-width:800px){.seo-top{grid-template-columns:1fr!important;min-width:0}.seo-top>*{min-width:0;max-width:100%}.seo-top .ring{margin:0 auto}.seo-c{grid-template-columns:repeat(3,1fr)}.seo-c button{flex-direction:column;gap:2px;padding:10px 6px;min-width:0;text-align:center}.seo-h{flex-wrap:wrap}.seo-h em{white-space:normal}.seo-s{flex-direction:column}}
+.pwov{position:fixed;inset:0;background:rgba(10,12,16,.55);z-index:90;display:flex;align-items:center;justify-content:center;padding:16px}
+.pwbx{background:#fff;border-radius:12px;padding:20px;width:100%;max-width:400px;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.pwbx h3{margin:0}.pwbx input{padding:10px 12px;border:1px solid #d9dde3;border-radius:8px;font:inherit}
+.pwb{background:#C4F019;color:#0b0d10;border-radius:999px;padding:0 7px;margin-inline-start:6px;font-style:normal;font-size:11px;font-weight:800}
 /* ===== v2 dashboard redesign (revert: git checkout pre-dash-redesign) ===== */
 @media(max-width:700px){.zm{display:none}.tb{padding:10px 12px;gap:8px}.tb b{white-space:nowrap;font-size:16px;overflow:hidden;text-overflow:ellipsis}.tb .b.pri{padding:7px 12px;white-space:nowrap}.hero2{padding:18px}.hero2 .fl .b{padding:7px 12px;font-size:13px}.kc>b{font-size:24px}.dph{flex-wrap:wrap}.tp2{grid-template-columns:18px 48px 1fr auto;gap:8px}.sd{width:78vw;max-width:300px;box-shadow:-20px 0 60px rgba(0,0,0,.4)}}
 .sdbk{position:fixed;inset:0;background:rgba(5,6,5,.5);z-index:19;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
@@ -744,12 +750,25 @@ const TEMPLATES = {
 };
 const ago = (t) => { if (!t) return 'لم يدخل بعد'; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'الآن' : m < 60 ? 'من ' + m.toLocaleString('ar-EG') + ' د' : m < 1440 ? 'من ' + Math.round(m / 60).toLocaleString('ar-EG') + ' س' : 'من ' + Math.round(m / 1440).toLocaleString('ar-EG') + ' يوم'; };
 
+function PwModal({ say, close }) {
+  const [f, setF] = useState({ current: '', password: '', again: '' }); const [pend, setPend] = useState(false); const [busy, setBusy] = useState(false);
+  useEffect(() => { api('pw.status').then((j) => j.ok && setPend(j.pending)); }, []);
+  async function go(e) { e.preventDefault(); if (f.password !== f.again) return say('الكلمتين مش متطابقتين'); setBusy(true); const j = await api('pw.request', { current: f.current, password: f.password }); setBusy(false); if (j.ok) { say('اتبعت الطلب، هيشتغل بعد موافقة المالك'); close(); } else say(j.error); }
+  return (<div className="pwov" onClick={close}><form className="pwbx" onClick={(x) => x.stopPropagation()} onSubmit={go}>
+    <h3>طلب تغيير كلمة السر</h3><p className="mt">الطلب بيوصل للمالك، والكلمة الجديدة مش هتشتغل غير بعد موافقته. كلمتك الحالية تفضل شغالة لحد وقتها.</p>
+    {pend && <p className="warn">عندك طلب معلّق. إرسال طلب جديد بيستبدله.</p>}
+    <input type="password" autoComplete="current-password" placeholder="كلمة السر الحالية" value={f.current} onChange={(x) => setF({ ...f, current: x.target.value })} />
+    <input type="password" autoComplete="new-password" placeholder="الكلمة الجديدة (8 على الأقل)" value={f.password} onChange={(x) => setF({ ...f, password: x.target.value })} />
+    <input type="password" autoComplete="new-password" placeholder="أعد كتابة الكلمة الجديدة" value={f.again} onChange={(x) => setF({ ...f, again: x.target.value })} />
+    <div className="fl"><button type="button" className="b" onClick={close}>إلغاء</button><button className="b pri" disabled={busy}>إرسال الطلب</button></div></form></div>);
+}
+
 function Users({ say }) {
   const [sub, setSub] = useState('roles');
   const [list, setList] = useState([]); const [roles, setRoles] = useState([]);
   const [f, setF] = useState({ user: '', name: '', password: '', role: '' }); const [fo, setFo] = useState(false);
-  const [r, setR] = useState(null);
-  const ld = useCallback(async () => { const j = await api('users.list'); if (j.ok) { setList(j.users); setRoles(j.roles); } }, []);
+  const [r, setR] = useState(null); const [reqs, setReqs] = useState([]);
+  const ld = useCallback(async () => { const j = await api('users.list'); if (j.ok) { setList(j.users); setRoles(j.roles); } const q = await api('pw.list'); if (q.ok) setReqs(q.reqs); }, []);
   useEffect(() => { ld(); }, [ld]);
   async function addU(e) { e.preventDefault(); const j = await api('users.save', f); if (j.ok) { say('تم حفظ الحساب'); setF({ user: '', name: '', password: '', role: f.role }); setFo(false); ld(); } else say(j.error); }
   async function saveR(e) { e.preventDefault(); const j = await api('roles.save', r); if (j.ok) { say('تم حفظ الدور'); setR(null); ld(); } else say(j.error); }
@@ -757,7 +776,11 @@ function Users({ say }) {
   const grp = (g, on) => { const ks = g[1].map((x) => x[0]); setR({ ...r, perms: on ? [...new Set([...r.perms, ...ks])] : r.perms.filter((x) => !ks.includes(x)) }); };
   const cnt = (id) => list.filter((u) => u.role === id).length;
   return (<div>
-    <div className="tabs"><button className={sub === 'roles' ? 'on' : ''} onClick={() => setSub('roles')}>الأدوار والصلاحيات ({roles.length})</button><button className={sub === 'users' ? 'on' : ''} onClick={() => setSub('users')}>الحسابات ({list.length})</button><button className={sub === 'matrix' ? 'on' : ''} onClick={() => setSub('matrix')}>مصفوفة الصلاحيات</button></div>
+    <div className="tabs"><button className={sub === 'roles' ? 'on' : ''} onClick={() => setSub('roles')}>الأدوار والصلاحيات ({roles.length})</button><button className={sub === 'users' ? 'on' : ''} onClick={() => setSub('users')}>الحسابات ({list.length})</button><button className={sub === 'matrix' ? 'on' : ''} onClick={() => setSub('matrix')}>مصفوفة الصلاحيات</button><button className={sub === 'pw' ? 'on' : ''} onClick={() => setSub('pw')}>طلبات كلمة السر{reqs.length > 0 && <em className="pwb">{reqs.length.toLocaleString('ar-EG')}</em>}</button></div>
+    {sub === 'pw' && (<div className="bx"><div className="rh"><div><h3>طلبات تغيير كلمة السر</h3><p className="mt">الكلمة الجديدة بتتحفظ مشفّرة فقط ومش بتظهر لأي حد. الموافقة بتفعّلها، والرفض بيحذف الطلب وكلمة السر القديمة تفضل شغالة.</p></div></div>
+      <div className="tw"><table className="tbl"><thead><tr><th>الحساب</th><th>وقت الطلب</th><th></th></tr></thead><tbody>
+        {reqs.map((q) => (<tr key={q.user}><td><b>{q.name}</b><br /><small className="mt">{q.user}</small></td><td>{ago(q.at)}</td><td className="ac"><button className="b pri" onClick={async () => { const j = await api('pw.approve', { user: q.user }); say(j.ok ? 'تمت الموافقة، كلمة السر الجديدة اشتغلت' : j.error); ld(); }}>موافقة</button><button className="b dg" onClick={async () => { if (!confirm('رفض طلب ' + q.user + '؟')) return; const j = await api('pw.reject', { user: q.user }); say(j.ok ? 'تم رفض الطلب' : j.error); ld(); }}>رفض</button></td></tr>))}
+        {!reqs.length && <tr><td colSpan="3" className="mt">لا توجد طلبات معلّقة.</td></tr>}</tbody></table></div></div>)}
     {sub === 'roles' && (<>
       {!r && <div className="bx"><div className="rh"><div><h3>الأدوار</h3><p className="mt">المالك عنده كل الصلاحيات دايمًا. الدور بيحدد اللي يقدر يعمله كل حساب.</p></div><button className="b pri" onClick={() => setR({ id: '', name: '', desc: '', perms: [] })}>+ دور جديد</button></div>
         <div className="tp"><span>ابدأ من قالب:</span>{Object.entries(TEMPLATES).map(([n, t]) => <button key={n} type="button" className="chip" title={t.d} onClick={() => setR({ id: '', name: n, desc: t.d, perms: t.p })}>{n}</button>)}</div></div>}
@@ -930,7 +953,7 @@ function Trash({ d, load, say }) {
 
 function Audit() {
   const [log, setLog] = useState(null); const [q, setQ] = useState('');
-  const LBL = { 'login.ok': 'دخول', 'login.fail': 'محاولة دخول فاشلة', 'login.blocked': 'دخول مرفوض (موقوف)', 'article.save': 'حفظ مقال', 'article.delete': 'نقل مقال للسلة', 'trash.restore': 'استعادة من السلة', 'trash.purge': 'حذف نهائي من السلة', 'trash.empty': 'إفراغ السلة', 'trash.update': 'تعديل داخل السلة', 'article.bulk': 'تعديل جماعي', 'settings.save': 'تعديل الإعدادات', 'cats.save': 'تعديل الأقسام', 'authors.save': 'تعديل الكتّاب', 'pages.save': 'تعديل الصفحات', 'media.upload': 'رفع صورة', 'media.delete': 'نقل صورة للسلة', 'users.save': 'حفظ حساب', 'users.delete': 'حذف حساب', 'user.disable': 'إيقاف حساب', 'user.enable': 'تفعيل حساب', 'role.save': 'حفظ دور', 'roles.delete': 'حذف دور', import: 'استيراد', export: 'تصدير', 'reset.samples': 'حذف التجريبي' };
+  const LBL = { 'login.ok': 'دخول', 'login.fail': 'محاولة دخول فاشلة', 'login.blocked': 'دخول مرفوض (موقوف)', 'article.save': 'حفظ مقال', 'article.delete': 'نقل مقال للسلة', 'trash.restore': 'استعادة من السلة', 'trash.purge': 'حذف نهائي من السلة', 'trash.empty': 'إفراغ السلة', 'trash.update': 'تعديل داخل السلة', 'article.bulk': 'تعديل جماعي', 'settings.save': 'تعديل الإعدادات', 'cats.save': 'تعديل الأقسام', 'authors.save': 'تعديل الكتّاب', 'pages.save': 'تعديل الصفحات', 'media.upload': 'رفع صورة', 'media.delete': 'نقل صورة للسلة', 'users.save': 'حفظ حساب', 'users.delete': 'حذف حساب', 'user.disable': 'إيقاف حساب', 'pw.request': 'طلب تغيير كلمة سر', 'pw.approve': 'موافقة على كلمة سر', 'pw.reject': 'رفض طلب كلمة سر', 'user.enable': 'تفعيل حساب', 'role.save': 'حفظ دور', 'roles.delete': 'حذف دور', import: 'استيراد', export: 'تصدير', 'reset.samples': 'حذف التجريبي' };
   useEffect(() => { api('audit.list').then((j) => setLog(j.ok ? j.log : [])); }, []);
   if (!log) return <p>جاري التحميل...</p>;
   const l = log.filter((x) => !q || (LBL[x.act] || x.act).includes(q) || String(x.who).includes(q) || String(x.info).includes(q));
