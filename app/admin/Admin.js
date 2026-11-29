@@ -407,6 +407,11 @@ function MenuTab({ d, load, say }) {
       <Fld l="عنوان النشرة"><input value={s.newsletterTitle} onChange={(e) => set('newsletterTitle', e.target.value)} /></Fld>
       <Fld l="نص النشرة"><input value={s.newsletterText} onChange={(e) => set('newsletterText', e.target.value)} /></Fld>
       <Fld l="عدد المقالات في الصفحة الواحدة"><input type="number" min="4" max="48" value={s.postsPerPage} onChange={(e) => set('postsPerPage', Number(e.target.value))} /></Fld></div>
+    <div className="bx"><h4>البنر الإعلاني<small>صورة عريضة بلينك، تظهر في الرئيسية وأسفل المقالات</small></h4>
+      <label className="ck"><input type="checkbox" checked={!!(s.banner && s.banner.on)} onChange={(e) => set('banner', { ...(s.banner || {}), on: e.target.checked })} />إظهار البنر</label>
+      <Fld l="رابط الصورة (ارفعها من تبويب الوسائط وانسخ الرابط)"><input dir="ltr" value={(s.banner && s.banner.image) || ''} onChange={(e) => set('banner', { ...(s.banner || {}), image: e.target.value })} /></Fld>
+      <Fld l="رابط البنر (يفتح في تبويب جديد)"><input dir="ltr" value={(s.banner && s.banner.link) || ''} onChange={(e) => set('banner', { ...(s.banner || {}), link: e.target.value })} /></Fld>
+      <Fld l="وصف الصورة"><input value={(s.banner && s.banner.alt) || ''} onChange={(e) => set('banner', { ...(s.banner || {}), alt: e.target.value })} /></Fld></div>
     <div className="bx"><h4>المباريات والمساعد الذكي</h4>
       <label className="ck"><input type="checkbox" checked={!!s.matchesOn} onChange={(e) => set('matchesOn', e.target.checked)} />إظهار المباريات (الصفحة الرئيسية + صفحة المباريات)</label>
       <Fld l="الدوريات (رموز مفصولة بفاصلة)"><input dir="ltr" value={s.matchLeagues} onChange={(e) => set('matchLeagues', e.target.value)} /></Fld>

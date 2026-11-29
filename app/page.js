@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getSettings, getCats, publishedArticles, ago, subscribers, siteUrl } from '@/lib/data';
-import { Thumb, CatTag, Card, Row, SecHead, MostRead, BrkBadge, isBrk } from '@/components/Parts';
+import { Thumb, CatTag, Card, Row, SecHead, MostRead, BrkBadge, isBrk, AdBanner } from '@/components/Parts';
 import { Newsletter } from '@/components/Client';
 import { MatchesWidget } from '@/components/Matches';
 import { getMatches } from '@/lib/matches';
@@ -60,6 +60,7 @@ export default async function Home() {
         <div className="rv"><b data-count={subs}>0</b><span>مشترك في النشرة</span></div>
       </div></section>
     )}
+    <AdBanner s={s} />
     <section className="sec"><div className="w cols">
       <div>
         <SecHead title="آخر الأخبار" href="/news" />

@@ -376,3 +376,6 @@ h1.brk-h{border-inline-start:6px solid #D7263D;padding-inline-start:14px}
 .lead-brk{border-top:6px solid #D7263D}
 .lead-brk .ov{background:linear-gradient(0deg,rgba(0,0,0,.92),rgba(0,0,0,.35) 70%,transparent)}
 .lead-brk .brk-b{font-size:17px;padding:4px 16px}
+.admb{margin:8px auto 0;padding-block:6px}.admb img{display:block;width:100%;height:auto;border-radius:2px}.admb a{display:block}
+.art+.admb,.art .admb{margin-top:26px}
+@media(max-width:700px){.admb{padding-block:2px}}

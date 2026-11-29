@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getSettings, getCats, getAuthors, publishedArticles, getArticleBySlug, siteUrl, fmtDT } from '@/lib/data';
 import { md, readMins, plain } from '@/lib/md';
-import { Card, CatTag, BrkBadge } from '@/components/Parts';
+import { Card, CatTag, BrkBadge, AdBanner } from '@/components/Parts';
 import { Share, ViewTracker, ImgInfo } from '@/components/Client';
 
 export async function generateMetadata({ params }) {
@@ -32,6 +32,7 @@ export default async function Article({ params }) {
     {a.image && <div className="hero-img"><img src={a.image} alt={a.title} />{(a.imgAuthor || a.imgLic) && !/^(cc0|public domain)/i.test(a.imgLic || '') && <ImgInfo title={a.imgTitle} url={a.imgUrl} author={a.imgAuthor} lic={a.imgLic} />}{a.imgCaption && <div className="img-cr">{a.imgCaption}</div>}</div>}
     {a.image && (a.imgAuthor || a.imgLic) && <div className="pr-only pr-cr">الصورة: {[a.imgTitle, a.imgAuthor, a.imgLic].filter(Boolean).join(' - ')}</div>}
     <div className="body" dangerouslySetInnerHTML={{ __html: md(a.body) }} />
+    <AdBanner s={s} />
     {(a.tags || []).length > 0 && <div className="tags">{a.tags.map((t) => <Link key={t} href={`/tag/${encodeURIComponent(t)}`}>#{t}</Link>)}</div>}
     <div className="pr-only pr-foot">{a.srcName ? <div>المصدر: {a.srcName}</div> : null}<div>تاريخ النشر: {fmtDT(a.publishedAt)}</div><div>{url}</div></div>
     <Share url={url} title={a.title} />

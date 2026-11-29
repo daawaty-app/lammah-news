@@ -57,3 +57,10 @@ export function Pager({ page, pages, base }) {
   const sep = base.includes('?') ? '&' : '?';
   return (<div className="pager">{Array.from({ length: pages }, (_, i) => i + 1).map((n) => (<Link key={n} href={`${base}${sep}page=${n}`} className={n === page ? 'on' : ''}>{n}</Link>))}</div>);
 }
+
+export function AdBanner({ s }) {
+  const b = s && s.banner;
+  if (!b || !b.on || !b.image) return null;
+  const img = <img src={b.image} alt={b.alt || ''} loading="lazy" />;
+  return (<div className="w admb">{b.link ? <a href={b.link} target="_blank" rel="noopener sponsored">{img}</a> : img}</div>);
+}
