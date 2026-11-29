@@ -83,6 +83,7 @@ function Panel() {
       {T.map(([k, l], i) => <div key={k} className="sdi">{GRP[k] !== GRP[T[i - 1]?.[0]] && <div className="sdg">{GRP[k]}</div>}<button className={tab === k && !edit ? 'on' : ''} onClick={() => { setTab(k); setEdit(null); setNav(false); }}><Ico k={k} />{l}</button></div>)}
       <div className="sdf"><a href="/" target="_blank">فتح الموقع ↗</a><button onClick={async () => { await api('logout'); location.reload(); }}>خروج</button></div>
     </aside>
+    {nav && <div className="sdbk" onClick={() => setNav(false)} />}
     <section className="mn">
       <div className="tb"><button className="b bg" onClick={() => setNav(!nav)}>☰</button><b>{edit ? 'محرر المقال' : T.find((x) => x[0] === tab)?.[1]}</b>
         <div className="zm" title="تكبير وتصغير الواجهة"><button onClick={() => setZoom(z - 10)} disabled={z <= 70} aria-label="تصغير">A−</button><span onClick={() => setZoom(100)} title="رجوع للحجم الأصلي">{z.toLocaleString('ar-EG')}٪</span><button onClick={() => setZoom(z + 10)} disabled={z >= 160} aria-label="تكبير">A+</button><button className={cmp ? 'on' : ''} onClick={togCmp} title="عرض مضغوط">≡</button></div>
@@ -639,6 +640,8 @@ details{background:#fff;padding:12px;margin-top:12px}summary{cursor:pointer;font
 @media(max-width:900px){.lgw{justify-content:center;padding:20px;background-position:18% top}.lgw:before{background:linear-gradient(180deg,rgba(5,6,5,.2),rgba(5,6,5,.85) 60%)}.lgcard{padding:26px 20px}}
 @media(max-width:900px){.sd{position:fixed;z-index:20;inset-block:0;inset-inline-start:0;transform:translateX(100%);transition:transform .25s}.sd.o{transform:none}.tb .bg{display:block}.ed,.two{grid-template-columns:1fr}.ct{padding:12px}}
 /* ===== v2 dashboard redesign (revert: git checkout pre-dash-redesign) ===== */
+@media(max-width:700px){.zm{display:none}.tb{padding:10px 12px;gap:8px}.tb b{white-space:nowrap;font-size:16px;overflow:hidden;text-overflow:ellipsis}.tb .b.pri{padding:7px 12px;white-space:nowrap}.hero2{padding:18px}.hero2 .fl .b{padding:7px 12px;font-size:13px}.kc>b{font-size:24px}.dph{flex-wrap:wrap}.tp2{grid-template-columns:18px 48px 1fr auto;gap:8px}.sd{width:78vw;max-width:300px;box-shadow:-20px 0 60px rgba(0,0,0,.4)}}
+.sdbk{position:fixed;inset:0;background:rgba(5,6,5,.5);z-index:19;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
 .achips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}.achips button{border:0;background:#fff;padding:8px 16px;border-radius:99px;font-family:inherit;font-weight:800;cursor:pointer;box-shadow:inset 0 0 0 1.5px #dfe3d6;display:flex;gap:8px;align-items:center;transition:all .18s}.achips button em{font-style:normal;background:#eef1e6;border-radius:99px;padding:1px 9px;font-size:12px}.achips button:hover{transform:translateY(-1px)}.achips button.on{background:#0b0d0a;color:#c4f019;box-shadow:none}.achips button.on em{background:#c4f019;color:#0b0d0a}
 .thc{width:76px;padding:6px 10px!important}.thc img,.thc span{display:block;width:64px;height:44px;object-fit:cover;border-radius:8px;background:#e9ecdf}
 .tbl tbody tr{transition:background .15s}.tbl tbody tr:hover{background:#fafcf4}.tbl td{vertical-align:middle}
