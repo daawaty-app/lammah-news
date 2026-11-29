@@ -346,11 +346,18 @@ function Authors({ d, load, say }) {
 function Media({ d, load, say }) {
   const ref = useRef();
   async function up(files) { for (const f of files) { try { const data = await shrink(f); const j = await api('media.upload', { data, name: f.name }); if (!j.ok) say(j.error); } catch (e) { say(e.message); } } await load(); say('تم الرفع'); }
+  const [dr, setDr] = useState(false); const [q, setQ] = useState('');
+  const list = d.media.filter((m) => !q || (m.name || m.url || '').toLowerCase().includes(q.toLowerCase()));
   return (<>
-    <div className="fl"><button className="b pri" onClick={() => ref.current.click()}>رفع صور</button><input hidden multiple type="file" accept="image/*" ref={ref} onChange={(e) => { up([...e.target.files]); e.target.value = ''; }} /></div>
-    <div className="mg big">{d.media.map((m) => (<div key={m.id}><img src={m.url} alt="" /><input readOnly dir="ltr" value={m.url} onFocus={(e) => e.target.select()} />
-      <button className="b dg" onClick={async () => { if (confirm('نقل الصورة إلى سلة المهملات؟')) { const j = await api('media.delete', { id: m.id }); await load(); say('اتنقلت لسلة المهملات', j.trashed); } }}>حذف</button></div>))}</div>
-    {!d.media.length && <p className="mt">لا توجد صور.</p>}
+    <div className={'dz' + (dr ? ' on' : '')} onClick={() => ref.current.click()} onDragOver={(e) => { e.preventDefault(); setDr(true); }} onDragLeave={() => setDr(false)} onDrop={(e) => { e.preventDefault(); setDr(false); up([...e.dataTransfer.files].filter((f) => f.type.startsWith('image/'))); }}>
+      <b>اسحب الصور هنا أو اضغط للرفع</b><small>{d.media.length.toLocaleString('ar-EG')} صورة في المكتبة. تُضغط تلقائيًا قبل الرفع.</small>
+      <input hidden multiple type="file" accept="image/*" ref={ref} onChange={(e) => { up([...e.target.files]); e.target.value = ''; }} />
+    </div>
+    <div className="fl"><input placeholder="بحث في الصور" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 260 }} /></div>
+    <div className="mg2">{list.map((m) => (<div className="mc" key={m.id}><img src={m.url} alt="" loading="lazy" />
+      <div className="mc-b"><button className="b" onClick={() => { navigator.clipboard && navigator.clipboard.writeText(location.origin + m.url); say('تم نسخ الرابط'); }}>نسخ الرابط</button>
+      <button className="b dg" onClick={async () => { if (confirm('نقل الصورة إلى سلة المهملات؟')) { const j = await api('media.delete', { id: m.id }); await load(); say('اتنقلت لسلة المهملات', j.trashed); } }}>حذف</button></div></div>))}</div>
+    {!list.length && <p className="mt">لا توجد صور.</p>}
   </>);
 }
 
@@ -359,8 +366,8 @@ function Pages({ d, load, say }) {
   const cur = p[k]; const U = (f, v) => setP({ ...p, [k]: { ...cur, [f]: v } });
   async function save() { const j = await api('pages.save', { pages: p }); if (j.ok) { await load(); say('تم الحفظ'); } }
   return (<>
-    <div className="fl">{Object.entries(p).map(([key, v]) => <button key={key} className={'b' + (key === k ? ' pri' : '')} onClick={() => setK(key)}>{v.title}</button>)}
-      <button className="b" onClick={() => { const s = prompt('رابط الصفحة بالإنجليزي (مثال: team)'); if (s && /^[\w-]+$/.test(s) && !p[s]) { setP({ ...p, [s]: { slug: s, title: 'صفحة جديدة', body: '' } }); setK(s); } }}>+ صفحة</button></div>
+    <div className="pg-l">{Object.entries(p).map(([key, v]) => <button key={key} className={'pg-i' + (key === k ? ' on' : '')} onClick={() => setK(key)}><b>{v.title}</b><small dir="ltr">/p/{v.slug || key}{v.hidden ? ' · مخفية' : ''}</small></button>)}
+      <button className="pg-i add" onClick={() => { const s = prompt('رابط الصفحة بالإنجليزي (مثال: team)'); if (s && /^[\w-]+$/.test(s) && !p[s]) { setP({ ...p, [s]: { slug: s, title: 'صفحة جديدة', body: '' } }); setK(s); } }}>+ صفحة</button></div>
     {cur && <div className="bx"><label>العنوان<input value={cur.title} onChange={(e) => U('title', e.target.value)} /></label>
       <label>المحتوى (يدعم ## للعناوين و ** للغامق)<textarea rows={14} value={cur.body} onChange={(e) => U('body', e.target.value)} /></label>
       <label className="ck"><input type="checkbox" checked={!!cur.form} onChange={(e) => U('form', e.target.checked)} />إظهار نموذج التواصل</label>
@@ -658,6 +665,16 @@ details{background:#fff;padding:12px;margin-top:12px}summary{cursor:pointer;font
 .cc input[type=color]{width:36px;height:36px;padding:2px;border-radius:10px;border:1px solid #e6e8e0;background:#fff}
 .cc-f{display:flex;gap:6px;justify-content:flex-start;margin-top:2px}
 .av{width:42px;height:42px;border-radius:50%;background:#C4F019;color:#0b0d0a;display:grid;place-items:center;font-weight:800;font-size:18px}
+
+.dz{border:2px dashed #cfd5c2;border-radius:16px;background:#fff;padding:26px;text-align:center;cursor:pointer;display:flex;flex-direction:column;gap:6px;margin-bottom:14px;transition:.15s}
+.dz b{font-size:16px}.dz small{color:#6b7060}.dz.on,.dz:hover{border-color:#C4F019;background:#f6fddb}
+.mg2{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:12px}
+.mc{background:#fff;border:1px solid #e6e8e0;border-radius:14px;overflow:hidden}
+.mc img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#eef0e8}
+.mc-b{display:flex;gap:6px;padding:8px;justify-content:space-between}
+.pg-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:14px}
+.pg-i{background:#fff;border:1px solid #e6e8e0;border-radius:14px;padding:12px;text-align:right;cursor:pointer;display:flex;flex-direction:column;gap:3px;font:inherit}
+.pg-i small{color:#6b7060;font-size:11px}.pg-i.on{border-color:#0b0d0a;box-shadow:inset 0 -3px 0 #C4F019}.pg-i.add{align-items:center;justify-content:center;border-style:dashed;color:#6b7060}
 /* ===== v2 dashboard redesign (revert: git checkout pre-dash-redesign) ===== */
 @media(max-width:700px){.zm{display:none}.tb{padding:10px 12px;gap:8px}.tb b{white-space:nowrap;font-size:16px;overflow:hidden;text-overflow:ellipsis}.tb .b.pri{padding:7px 12px;white-space:nowrap}.hero2{padding:18px}.hero2 .fl .b{padding:7px 12px;font-size:13px}.kc>b{font-size:24px}.dph{flex-wrap:wrap}.tp2{grid-template-columns:18px 48px 1fr auto;gap:8px}.sd{width:78vw;max-width:300px;box-shadow:-20px 0 60px rgba(0,0,0,.4)}}
 .sdbk{position:fixed;inset:0;background:rgba(5,6,5,.5);z-index:19;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
