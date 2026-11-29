@@ -208,8 +208,9 @@ function Seo({ d, setEdit }) {
 }
 
 function Articles({ d, load, say, setEdit }) {
-  const [q, setQ] = useState(''); const [st, setSt] = useState(''); const [cat, setCat] = useState(''); const [sel, setSel] = useState([]); const [sq, setSq] = useState(null);
-  const list = d.articles.filter((a) => (!q || a.title.includes(q)) && (!st || a.status === st) && (!cat || a.category === cat));
+  const [q, setQ] = useState(''); const [st, setSt] = useState(''); const [cat, setCat] = useState(''); const [sel, setSel] = useState([]); const [sq, setSq] = useState(null); const [srt, setSrt] = useState('new'); const [lim, setLim] = useState(40);
+  const all = d.articles.filter((a) => (!q || a.title.includes(q)) && (!cat || a.category === cat)); const cnt = (k) => all.filter((a) => !k || a.status === k).length;
+  const full = all.filter((a) => !st || a.status === st).sort((a, b) => srt === 'views' ? b.views - a.views : srt === 'old' ? a.publishedAt - b.publishedAt : b.publishedAt - a.publishedAt); const list = full.slice(0, lim);
   const toggle = (id) => setSel(sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]);
   async function bulk(kind) {
     if (!sel.length) return;
@@ -217,16 +218,18 @@ function Articles({ d, load, say, setEdit }) {
     setSel([]); await load(); say('تم');
   }
   return (<>
+    <div className="achips">{[['', 'الكل'], ...Object.entries(STATUS)].map(([k, v]) => <button key={k} className={st === k ? 'on' : ''} onClick={() => { setSt(k); setLim(40); }}>{v}<em>{cnt(k).toLocaleString('ar-EG')}</em></button>)}</div>
     <div className="fl"><input placeholder="بحث في العناوين" value={q} onChange={(e) => setQ(e.target.value)} />
-      <select value={st} onChange={(e) => setSt(e.target.value)}><option value="">كل الحالات</option>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+      <select value={srt} onChange={(e) => setSrt(e.target.value)}><option value="new">الأحدث أولًا</option><option value="old">الأقدم أولًا</option><option value="views">الأكثر مشاهدة</option></select>
       <select value={cat} onChange={(e) => setCat(e.target.value)}><option value="">كل الأقسام</option>{d.cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
     {sel.length > 0 && <div className="fl"><b>{sel.length} محدد</b><button className="b" onClick={() => bulk('published')}>نشر</button><button className="b" onClick={() => bulk('draft')}>تحويل لمسودة</button><button className="b dg" onClick={() => bulk('del')}>حذف</button></div>}
-    <div className="tw"><table className="tbl atb"><thead><tr><th></th><th className="ttl">العنوان</th><th>القسم</th><th>الحالة</th><th>جاهزية SEO</th><th>مشاهدات</th><th>التاريخ</th></tr></thead><tbody>
+    <div className="tw"><table className="tbl atb"><thead><tr><th></th><th></th><th className="ttl">العنوان</th><th>القسم</th><th>الحالة</th><th>جاهزية SEO</th><th>مشاهدات</th><th>التاريخ</th></tr></thead><tbody>
       {list.map((a) => { const r = seoCheck(a, d.articles); return (<Fragment key={a.id}><tr><td><input type="checkbox" checked={sel.includes(a.id)} onChange={() => toggle(a.id)} /></td>
+        <td className="thc">{a.image ? <img src={a.image} alt="" loading="lazy" /> : <span />}</td>
         <td className="ttl"><a onClick={() => setEdit({ id: a.id })} style={{ cursor: 'pointer', fontWeight: 800 }}>{a.title}</a>{a.sample && <em className="tg">تجريبي</em>}{a.featured && <em className="tg g">مميز</em>}{a.breaking && <em className="tg r">عاجل</em>}</td>
         <td className="anw">{d.cats.find((c) => c.id === a.category)?.name}</td><td className="anw"><span className={'st ' + a.status}>{STATUS[a.status]}</span></td><td className="anw"><SeoBadge r={r} onClick={() => setSq(sq === a.id ? null : a.id)} /></td><td className="anw">{a.views.toLocaleString('ar-EG')}</td><td className="anw">{fdate(a.publishedAt)}</td></tr>
-        {sq === a.id && <tr className="sqr"><td colSpan={7}><SeoItems r={r} /></td></tr>}</Fragment>); })}
-    </tbody></table></div>{!list.length && <p className="mt">لا توجد مقالات.</p>}
+        {sq === a.id && <tr className="sqr"><td colSpan={8}><SeoItems r={r} /></td></tr>}</Fragment>); })}
+    </tbody></table></div>{!list.length && <p className="mt">لا توجد مقالات.</p>}{full.length > lim && <div className="fl" style={{ justifyContent: 'center' }}><button className="b" onClick={() => setLim(lim + 40)}>عرض المزيد ({(full.length - lim).toLocaleString('ar-EG')} متبقي)</button></div>}
   </>);
 }
 
@@ -636,6 +639,9 @@ details{background:#fff;padding:12px;margin-top:12px}summary{cursor:pointer;font
 @media(max-width:900px){.lgw{justify-content:center;padding:20px;background-position:18% top}.lgw:before{background:linear-gradient(180deg,rgba(5,6,5,.2),rgba(5,6,5,.85) 60%)}.lgcard{padding:26px 20px}}
 @media(max-width:900px){.sd{position:fixed;z-index:20;inset-block:0;inset-inline-start:0;transform:translateX(100%);transition:transform .25s}.sd.o{transform:none}.tb .bg{display:block}.ed,.two{grid-template-columns:1fr}.ct{padding:12px}}
 /* ===== v2 dashboard redesign (revert: git checkout pre-dash-redesign) ===== */
+.achips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}.achips button{border:0;background:#fff;padding:8px 16px;border-radius:99px;font-family:inherit;font-weight:800;cursor:pointer;box-shadow:inset 0 0 0 1.5px #dfe3d6;display:flex;gap:8px;align-items:center;transition:all .18s}.achips button em{font-style:normal;background:#eef1e6;border-radius:99px;padding:1px 9px;font-size:12px}.achips button:hover{transform:translateY(-1px)}.achips button.on{background:#0b0d0a;color:#c4f019;box-shadow:none}.achips button.on em{background:#c4f019;color:#0b0d0a}
+.thc{width:76px;padding:6px 10px!important}.thc img,.thc span{display:block;width:64px;height:44px;object-fit:cover;border-radius:8px;background:#e9ecdf}
+.tbl tbody tr{transition:background .15s}.tbl tbody tr:hover{background:#fafcf4}.tbl td{vertical-align:middle}
 .ad{background:#f3f5ef}
 .sd{width:244px;background:#0b0d0a;border-inline-end:1px solid #1c2018}.sdh{padding:20px 18px 12px;border-bottom:1px solid #1c2018}.sdh img{height:44px}
 .sdg{padding:18px 20px 6px;font-size:11px;letter-spacing:.8px;color:#6f7766}
