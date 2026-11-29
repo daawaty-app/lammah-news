@@ -380,3 +380,12 @@ h1.brk-h{border-inline-start:6px solid #D7263D;padding-inline-start:14px}
 .art+.admb,.art .admb{margin-top:26px}
 @media(max-width:700px){.admb{padding-block:2px}}
 @media(max-width:700px){.lead{min-height:430px}.lead .ov{padding:60px 16px 18px}.lead h1{font-size:26px}}
+@media(max-width:700px){
+.lead,.lead-brk{min-height:0;display:flex;flex-direction:column;background:#0b0d0a}
+.lead .thumb{position:relative;inset:auto;aspect-ratio:16/10;width:100%;flex:none}
+.lead .thumb img{width:100%;height:100%;object-fit:cover}
+.lead .ov,.lead-brk .ov{position:static;background:#0b0d0a;padding:14px 14px 18px}
+.lead h1{font-size:22px;line-height:1.5;margin:4px 0 6px}
+.lead .ov p{font-size:14px;line-height:1.7;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.lead .brk-b,.lead-brk .brk-b{font-size:14px;padding:2px 12px;margin-bottom:8px}
+}
