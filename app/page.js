@@ -16,8 +16,8 @@ export default async function Home() {
   // auto-rotate: lead = newest article; side = newest ones from different sections, no same section back to back
   const nowT = Date.now();
   const pins = arts.filter((a) => a.featured && a.pinnedAt && nowT < a.pinnedAt + (a.pinHours || 2) * 3600000).sort((a, b) => b.pinnedAt - a.pinnedAt);
-  const lead = pins[0] || arts[0];
-  const brkA = arts.filter(isBrk).sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0))[0];
+  const brkA = arts.filter((a) => isBrk(a) && nowT - (a.publishedAt || 0) < 3 * 3600000).sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0))[0];
+  const lead = brkA || pins[0] || arts[0];
   const pool = arts.filter((a) => a !== lead);
   const side = [];
   let prev = lead?.category;
@@ -38,9 +38,9 @@ export default async function Home() {
   ];
   return (<>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
-    {brkA && (<div className="w"><Link href={`/article/${brkA.slug}`} className="brkband"><span className="brk-b big"><i />عاجل</span><strong>{brkA.title}</strong><em>{ago(brkA.publishedAt)}</em></Link></div>)}
+    {false && brkA && (<div className="w"><Link href={`/article/${brkA.slug}`} className="brkband"><span className="brk-b big"><i />عاجل</span><strong>{brkA.title}</strong><em>{ago(brkA.publishedAt)}</em></Link></div>)}
     <section className="sec"><div className="w hero">
-      <Link href={`/article/${lead.slug}`} className="lead rv">
+      <Link href={`/article/${lead.slug}`} className={"lead rv" + (lead === brkA ? " lead-brk" : "")}>
         <Thumb a={lead} w={1080} />
         <div className="ov"><BrkBadge a={lead} big /><CatTag cats={cats} id={lead.category} /><h1>{lead.title}</h1><p>{lead.excerpt}</p></div>
       </Link>

@@ -373,3 +373,6 @@ h1.brk-h{border-inline-start:6px solid #D7263D;padding-inline-start:14px}
 @media(max-width:700px){.brkband{flex-wrap:wrap;gap:8px;padding:10px 12px}.brkband strong{font-size:16.5px;flex-basis:100%;order:3}.brkband em{margin-inline-start:auto}.tick b{padding:0 12px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){.brk-b i,.tick b i{animation:none}}
 .art>.brk-b{margin-top:16px}
+.lead-brk{border-top:6px solid #D7263D}
+.lead-brk .ov{background:linear-gradient(0deg,rgba(0,0,0,.92),rgba(0,0,0,.35) 70%,transparent)}
+.lead-brk .brk-b{font-size:17px;padding:4px 16px}
