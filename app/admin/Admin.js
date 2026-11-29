@@ -389,9 +389,9 @@ function MenuTab({ d, load, say }) {
   const [s, set, save] = useSettings(d, load, say);
   const M = s.menu || []; const U = (i, k, v) => set('menu', M.map((x, j) => j === i ? { ...x, [k]: v } : x));
   const SEC = { latest: 'آخر الأخبار', categories: 'أقسام الصفحة الرئيسية', mostread: 'الأكثر قراءة' };
-  return (<>
-    <div className="bx"><h4>القائمة العلوية</h4>
-      {M.map((m, i) => (<div className="rowf" key={i}><input value={m.label} onChange={(e) => U(i, 'label', e.target.value)} /><input dir="ltr" value={m.href} onChange={(e) => U(i, 'href', e.target.value)} />
+  return (<div className="dmg">
+    <div className="bx dmx"><h4>القائمة العلوية<small>روابط الهيدر بالترتيب الظاهر للزائر</small></h4>
+      {M.map((m, i) => (<div className="rowf dmr" key={i}><span className="dmn">{i + 1}</span><input value={m.label} onChange={(e) => U(i, 'label', e.target.value)} /><input dir="ltr" value={m.href} onChange={(e) => U(i, 'href', e.target.value)} />
         <button className="b" onClick={() => { if (i > 0) { const a = [...M]; [a[i - 1], a[i]] = [a[i], a[i - 1]]; set('menu', a); } }}>↑</button>
         <button className="b dg" onClick={() => set('menu', M.filter((_, j) => j !== i))}>حذف</button></div>))}
       <button className="b" onClick={() => set('menu', [...M, { label: 'رابط جديد', href: '/' }])}>+ رابط</button>
@@ -412,8 +412,8 @@ function MenuTab({ d, load, say }) {
       <Fld l="اسم المساعد"><input value={s.aiName} onChange={(e) => set('aiName', e.target.value)} /></Fld>
       <Fld l="رسالة الترحيب"><input value={s.aiGreeting} onChange={(e) => set('aiGreeting', e.target.value)} /></Fld>
       <Fld l="تعليمات المساعد"><textarea rows={3} value={s.aiSystem} onChange={(e) => set('aiSystem', e.target.value)} /></Fld></div>
-    <button className="b pri" onClick={save}>حفظ</button>
-  </>);
+    <div className="dmsv"><button className="b pri" onClick={save}>حفظ التغييرات</button></div>
+  </div>);
 }
 
 const COLORS = [['c_primary', 'اللون المميز (الليموني)'], ['c_dark', 'لون الهيدر والفوتر'], ['c_link', 'لون الروابط'], ['c_bg', 'خلفية الصفحة'], ['c_text', 'لون النص'], ['c_muted', 'نص ثانوي'], ['c_card', 'خلفية البطاقات'], ['c_line', 'الخطوط الفاصلة'], ['c_breaking', 'لون العاجل'], ['d_bg', 'الوضع الليلي: الخلفية'], ['d_text', 'الوضع الليلي: النص'], ['d_muted', 'الوضع الليلي: ثانوي'], ['d_card', 'الوضع الليلي: البطاقات'], ['d_line', 'الوضع الليلي: الخطوط']];
@@ -675,6 +675,7 @@ details{background:#fff;padding:12px;margin-top:12px}summary{cursor:pointer;font
 .pg-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:14px}
 .pg-i{background:#fff;border:1px solid #e6e8e0;border-radius:14px;padding:12px;text-align:right;cursor:pointer;display:flex;flex-direction:column;gap:3px;font:inherit}
 .pg-i small{color:#6b7060;font-size:11px}.pg-i.on{border-color:#0b0d0a;box-shadow:inset 0 -3px 0 #C4F019}.pg-i.add{align-items:center;justify-content:center;border-style:dashed;color:#6b7060}
+.dmg{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}.dmg .bx{margin:0;border:1px solid #e3e7da}.dmg .bx h4{font-size:15px;display:flex;flex-direction:column;gap:2px;padding-bottom:10px;border-bottom:1px solid #eef1e8;margin-bottom:12px}.dmg .bx h4 small{font-weight:400;font-size:12px;color:#6b7560}.dmx{grid-row:span 2}.dmr{display:flex;align-items:center;gap:8px;background:#f7f9f2;border:1px solid #e8ecdf;border-radius:10px;padding:6px 8px;margin-bottom:8px}.dmr input{margin:0;min-width:0;flex:1}.dmn{width:24px;height:24px;border-radius:50%;background:#0b0d0a;color:#c4f019;font-size:12px;font-weight:700;display:grid;place-items:center;flex:none}.dmg .ck{display:flex;align-items:center;gap:10px;background:#f7f9f2;border:1px solid #e8ecdf;border-radius:10px;padding:10px 12px;margin:8px 0}.dmsv{grid-column:1/-1;position:sticky;bottom:10px;display:flex;justify-content:flex-start}.dmsv .b{padding:11px 28px;box-shadow:0 6px 20px rgba(11,13,10,.18)}@media(max-width:900px){.dmg{grid-template-columns:1fr}.dmx{grid-row:auto}}
 /* ===== v2 dashboard redesign (revert: git checkout pre-dash-redesign) ===== */
 @media(max-width:700px){.zm{display:none}.tb{padding:10px 12px;gap:8px}.tb b{white-space:nowrap;font-size:16px;overflow:hidden;text-overflow:ellipsis}.tb .b.pri{padding:7px 12px;white-space:nowrap}.hero2{padding:18px}.hero2 .fl .b{padding:7px 12px;font-size:13px}.kc>b{font-size:24px}.dph{flex-wrap:wrap}.tp2{grid-template-columns:18px 48px 1fr auto;gap:8px}.sd{width:78vw;max-width:300px;box-shadow:-20px 0 60px rgba(0,0,0,.4)}}
 .sdbk{position:fixed;inset:0;background:rgba(5,6,5,.5);z-index:19;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
