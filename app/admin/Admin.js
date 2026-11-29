@@ -100,29 +100,61 @@ function Panel() {
   </div>);
 }
 
+function Spark({ v, w = 110, h = 34 }) {
+  const mx = Math.max(1, ...v); const st = w / (v.length - 1);
+  const pts = v.map((n, i) => [i * st, h - 3 - (n / mx) * (h - 8)]);
+  const dl = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
+  return <svg className="spk" viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden="true"><path d={dl + `L${w} ${h}L0 ${h}Z`} className="sa" /><path d={dl} className="sl" /></svg>;
+}
+function Donut({ rows }) {
+  const tot = rows.reduce((n, r) => n + r.n, 0) || 1; let acc = 0; const R = 42, C = 2 * Math.PI * R;
+  const cols = ['#0b0d0a', '#c4f019', '#5b6350', '#9ed60c', '#aab2a0', '#d9dccf'];
+  return <div className="dn"><svg viewBox="0 0 100 100" width="150" height="150"><circle cx="50" cy="50" r={R} fill="none" stroke="#eef0ea" strokeWidth="13" />
+    {rows.map((r, i) => { const len = (r.n / tot) * C; const el = <circle key={r.c.id} cx="50" cy="50" r={R} fill="none" stroke={cols[i % 6]} strokeWidth="13" strokeDasharray={`${Math.max(0, len - 1.5)} ${C}`} strokeDashoffset={-acc} transform="rotate(-90 50 50)" />; acc += len; return el; })}
+    <text x="50" y="49" textAnchor="middle" className="dnn">{tot.toLocaleString('ar-EG')}</text><text x="50" y="63" textAnchor="middle" className="dnl">منشور</text></svg>
+    <ul>{rows.map((r, i) => <li key={r.c.id}><i style={{ background: cols[i % 6] }} /><span>{r.c.name}</span><b>{r.n.toLocaleString('ar-EG')}</b></li>)}</ul></div>;
+}
 function Dash({ d, setEdit, setTab }) {
   const [s, setS] = useState(null);
   useEffect(() => { api('stats').then(setS); }, []);
-  const arts = d.articles; const pub = arts.filter((a) => a.status === 'published');
-  const days = Array.from({ length: 14 }).map((_, i) => { const t = new Date(); t.setHours(0, 0, 0, 0); t.setDate(t.getDate() - (13 - i)); const a = t.getTime(); return { a, n: pub.filter((x) => x.publishedAt >= a && x.publishedAt < a + 86400000).length }; });
+  const arts = d.articles; const pub = arts.filter((a) => a.status === 'published'); const now = Date.now();
+  const N = 14;
+  const days = Array.from({ length: N }).map((_, i) => { const t = new Date(); t.setHours(0, 0, 0, 0); t.setDate(t.getDate() - (N - 1 - i)); const a = t.getTime(); return { a, n: pub.filter((x) => x.publishedAt >= a && x.publishedAt < a + 86400000).length }; });
   const mx = Math.max(1, ...days.map((x) => x.n));
-  const catc = d.cats.map((c) => ({ c, n: pub.filter((a) => a.category === c.id).length })).sort((a, b) => b.n - a.n).slice(0, 6); const cm = Math.max(1, ...catc.map((x) => x.n));
+  const catc = d.cats.map((c) => ({ c, n: pub.filter((a) => a.category === c.id).length })).filter((x) => x.n).sort((a, b) => b.n - a.n).slice(0, 6);
   const hr = new Date().getHours(); const hi = hr < 12 ? 'صباح الخير' : hr < 18 ? 'مساء الخير' : 'مساء النور';
-  const today = days[13].n;
-  const cards = [['المقالات', arts.length, 'articles'], ['منشور', pub.length, 'pages'], ['مسودات', arts.filter((a) => a.status === 'draft').length, 'menu'], ['منشور اليوم', today, 'dash'], ['المشاهدات', s?.views ?? '...', 'audit'], ['المشتركون', d.subs.length, 'subs'], ['رسائل جديدة', d.msgs.filter((m) => !m.read).length, 'msgs']];
-  return (<>
-    <div className="hello"><div><h2>{hi} {d.role === 'owner' ? 'يا مهند' : d.me}</h2><p>{today ? `نُشر اليوم ${today.toLocaleString('ar-EG')} مقال.` : 'لم يُنشر شيء اليوم بعد.'}</p></div>
-      <div className="fl"><button className="b pri" onClick={() => setEdit({ id: '' })}>+ مقال جديد</button><button className="b" onClick={() => setTab('articles')}>كل المقالات</button><a className="b" href="/" target="_blank">فتح الموقع ↗</a></div></div>
-    <div className="cards">{cards.map(([l, v, ic]) => <div className="sc" key={l}><i><Ico k={ic} /></i><b>{typeof v === 'number' ? v.toLocaleString('ar-EG') : v}</b><span>{l}</span></div>)}</div>
-    <div className="two">
-      <div className="bx"><h3>النشر آخر 14 يوم</h3><div className="bars">{days.map((x) => <div key={x.a} title={x.n + ' مقال'}><span style={{ height: Math.max(4, (x.n / mx) * 100) + '%' }} /><small>{new Date(x.a).getDate()}</small></div>)}</div></div>
-      <div className="bx"><h3>المنشور حسب القسم</h3>{catc.map(({ c, n }) => <div className="hb" key={c.id}><span>{c.name}</span><div><i style={{ width: (n / cm) * 100 + '%' }} /></div><b>{n.toLocaleString('ar-EG')}</b></div>)}</div>
+  const today = days[N - 1].n; const w1 = days.slice(7).reduce((n, x) => n + x.n, 0); const w0 = days.slice(0, 7).reduce((n, x) => n + x.n, 0);
+  const dl = w0 ? Math.round(((w1 - w0) / w0) * 100) : null;
+  const cat = (id) => d.cats.find((c) => c.id === id)?.name || '';
+  const sc = arts.filter((a) => a.status !== 'trash').map((a) => seoCheck(a, arts).score); const avg = sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : 0;
+  const unread = d.msgs.filter((m) => !m.read).length; const drafts = arts.filter((a) => a.status === 'draft').length; const sched = arts.filter((a) => a.status === 'scheduled').length;
+  const brk = pub.filter((a) => a.breaking && now - a.publishedAt < 6 * 3600e3);
+  const noSeo = pub.filter((a) => !(a.seoTitle || '').trim() || !(a.seoDesc || '').trim()).length;
+  const last = pub.reduce((m, a) => Math.max(m, a.publishedAt || 0), 0); const ago = last ? Math.max(1, Math.round((now - last) / 60000)) : 0;
+  const agoT = !last ? '—' : ago < 60 ? `قبل ${ago.toLocaleString('ar-EG')} دقيقة` : `قبل ${Math.round(ago / 60).toLocaleString('ar-EG')} ساعة`;
+  const kp = [['إجمالي المشاهدات', s?.views == null ? '…' : s.views, days.map((x) => x.n), 'audit', null], ['منشور', pub.length, days.map((x) => x.n), 'pages', dl], ['منشور اليوم', today, days.map((x) => x.n), 'dash', null], ['مسودات', drafts, [1, 2, 2, 3, 2, drafts, drafts], 'menu', null], ['المشتركون', d.subs.length, [0, 0, 1, 1, 2, d.subs.length, d.subs.length], 'subs', null], ['رسائل جديدة', unread, [0, 1, 0, 2, 1, unread, unread], 'msgs', null]];
+  const dt = new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const W = 560, H = 190, st = W / (N - 1); const P = days.map((x, i) => [i * st, H - 24 - (x.n / mx) * (H - 52)]);
+  const line = P.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
+  const hl = [['عاجل نشط خلال 6 ساعات', brk.length ? `${brk.length.toLocaleString('ar-EG')} خبر` : 'لا يوجد', brk.length ? 'g' : 'm', 'articles'], ['آخر نشر', agoT, ago && ago < 90 ? 'g' : 'm', 'articles'], ['متوسط جاهزية SEO', avg.toLocaleString('ar-EG') + '٪', seoCls(avg), 'seo'], ['منشور بلا SEO كامل', noSeo.toLocaleString('ar-EG'), noSeo ? 'm' : 'g', 'seo'], ['مجدول', sched.toLocaleString('ar-EG'), 'g', 'articles'], ['التخزين', d.persistent ? 'دائم' : 'مؤقت', d.persistent ? 'g' : 'r', 'backup']];
+  return (<div className="dsh">
+    <div className="hero2"><div><small>{dt}</small><h2>{hi} {d.role === 'owner' ? 'يا مهند' : d.me}</h2><p>{today ? `نُشر اليوم ${today.toLocaleString('ar-EG')} مقال، وآخر نشر ${agoT}.` : 'لم يُنشر شيء اليوم بعد.'}</p></div>
+      <div className="fl"><button className="b pri" onClick={() => setEdit({ id: '' })}>+ مقال جديد</button><button className="b" onClick={() => setTab('articles')}>كل المقالات</button><button className="b" onClick={() => setTab('seo')}>جاهزية SEO</button><a className="b" href="/" target="_blank">فتح الموقع ↗</a></div></div>
+    <div className="kp">{kp.map(([l, v, sp, ic, dd]) => <div className="kc" key={l}><div className="kt"><i><Ico k={ic} /></i><span>{l}</span></div><b>{typeof v === 'number' ? v.toLocaleString('ar-EG') : v}</b><div className="kb"><Spark v={sp} />{dd != null && <em className={dd >= 0 ? 'up' : 'dn2'}>{dd >= 0 ? '▲' : '▼'} {Math.abs(dd).toLocaleString('ar-EG')}٪</em>}</div></div>)}</div>
+    <div className="g3">
+      <div className="bx pn"><div className="ph"><h3>النشر آخر 14 يوم</h3><small>أسبوع مقابل الأسبوع السابق: {w1.toLocaleString('ar-EG')} / {w0.toLocaleString('ar-EG')}</small></div>
+        <svg className="ar" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none"><defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#c4f019" stopOpacity=".55" /><stop offset="1" stopColor="#c4f019" stopOpacity="0" /></linearGradient></defs>
+          {[0, 1, 2, 3].map((i) => <line key={i} x1="0" x2={W} y1={26 + i * ((H - 52) / 3)} y2={26 + i * ((H - 52) / 3)} className="gl" />)}
+          <path d={line + `L${W} ${H - 24}L0 ${H - 24}Z`} fill="url(#ag)" /><path d={line} className="al" />{P.map((p, i) => <g key={i}><circle cx={p[0]} cy={p[1]} r="4" className="ad2"><title>{days[i].n} مقال</title></circle></g>)}</svg>
+        <div className="ax">{days.map((x) => <span key={x.a}>{new Date(x.a).getDate().toLocaleString('ar-EG')}</span>)}</div></div>
+      <div className="bx pn"><div className="ph"><h3>المنشور حسب القسم</h3></div>{catc.length ? <Donut rows={catc} /> : <p className="mt">لا بيانات.</p>}</div>
+      <div className="bx pn"><div className="ph"><h3>صحة الموقع</h3></div><div className="hl">{hl.map(([l, v, c, t]) => <button key={l} onClick={() => setTab(t)}><i className={'dot ' + c} /><span>{l}</span><b>{v}</b></button>)}</div></div>
     </div>
-    <div className="two">
-      <div className="bx"><h3>الأكثر قراءة</h3>{s?.top?.length ? s.top.map((a) => <div className="ln" key={a.id}><span>{a.title}</span><b>{a.views.toLocaleString('ar-EG')}</b></div>) : <p className="mt">لا توجد بيانات بعد.</p>}</div>
-      <div className="bx"><h3>آخر التعديلات</h3>{arts.slice(0, 7).map((a) => <div className="ln" key={a.id}><a onClick={() => setEdit({ id: a.id })}>{a.title}</a><em>{STATUS[a.status]}</em></div>)}</div>
+    <div className="g2">
+      <div className="bx pn"><div className="ph"><h3>الأكثر قراءة</h3><a onClick={() => setTab('articles')}>عرض الكل</a></div>{s?.top?.length ? s.top.slice(0, 6).map((a, i) => { const f = arts.find((x) => x.id === a.id); const mv = s.top[0].views || 1; return <div className="tp2" key={a.id} onClick={() => setEdit({ id: a.id })}><b className="rk">{(i + 1).toLocaleString('ar-EG')}</b>{f?.image ? <img src={f.image} alt="" loading="lazy" /> : <span className="ni" />}<div><span>{a.title}</span><div className="mb"><i style={{ width: (a.views / mv) * 100 + '%' }} /></div></div><em>{a.views.toLocaleString('ar-EG')}</em></div>; }) : <p className="mt">لا توجد بيانات بعد.</p>}</div>
+      <div className="bx pn"><div className="ph"><h3>آخر المقالات</h3><a onClick={() => setTab('articles')}>إدارة المقالات</a></div>{arts.slice(0, 7).map((a) => <div className="rw" key={a.id} onClick={() => setEdit({ id: a.id })}><div><span>{a.breaking && <u className="bk">عاجل</u>}{a.title}</span><small>{cat(a.category)} · {fdate(a.publishedAt)}</small></div><em className={'st ' + a.status}>{STATUS[a.status]}</em></div>)}</div>
     </div>
-  </>);
+  </div>);
 }
 
 function seoCheck(a, all) {
@@ -672,7 +704,47 @@ function Users({ say }) {
 /* ---------- سلة المهملات ---------- */
 const TKIND = { article: 'مقال', media: 'صورة', msg: 'رسالة', sub: 'مشترك' };
 const TDAY = 864e5, TTTL = 30 * TDAY;
-const agoT = (t) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); if (m < 1) return 'الآن'; if (m < 60) return `من ${m.toLocaleString('ar-EG')} دقيقة`; const h = Math.round(m / 60); if (h < 24) return `من ${h.toLocaleString('ar-EG')} ساعة`; return `من ${Math.round(h / 24).toLocaleString('ar-EG')} يوم`; };
+const agoT = (t) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); if (m < 1) return 'الآن'; if (m < 60) return `من ${m.toLocaleString('ar-EG')} دقيقة`; const h = Math.round(m / 60); if (h < 24) return `من ${h.toLocaleString('ar-EG')} ساعة`; return `من ${Math.round(h / 24).toLocaleString('ar-EG')} يوم
+/* ===== v2 dashboard redesign (revert: git checkout pre-dash-redesign) ===== */
+.ad{background:#f3f5ef}
+.sd{width:244px;background:#0b0d0a;border-inline-end:1px solid #1c2018}.sdh{padding:20px 18px 12px;border-bottom:1px solid #1c2018}.sdh img{height:44px}
+.sdg{padding:18px 20px 6px;font-size:11px;letter-spacing:.8px;color:#6f7766}
+.sdi>button{margin:1px 10px;width:calc(100% - 20px);border-radius:10px;border-inline-start:0;padding:9px 12px;font-size:14px;font-weight:700;transition:background .18s,color .18s}
+.sdi>button:hover{background:#171a14;color:#fff}.sdi>button.on{background:#c4f019;color:#0b0d0a}.sdi>button svg{opacity:.85}
+.sdf{border-top:1px solid #1c2018}.sdf button{border-radius:9px}
+.tb{background:rgba(255,255,255,.85);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid #e3e7da;padding:12px 24px}.tb b{font-size:19px;font-weight:900}
+.zm{border:1px solid #d6dacb;border-radius:10px;overflow:hidden}
+.b{border:1.5px solid #d6dacb;border-radius:10px;padding:8px 16px;font-weight:800;transition:all .18s}.b:hover{border-color:#0b0d0a;box-shadow:0 4px 12px rgba(11,13,10,.1)}.b.pri{background:#c4f019;border-color:#c4f019}.b.pri:hover{border-color:#0b0d0a}
+.ct{padding:24px;max-width:1560px}
+.bx,.sc,.rcard,.tbl{border-radius:14px}.bx{box-shadow:0 1px 0 #e3e7da,0 8px 24px rgba(11,13,10,.04)}
+.tbl{overflow:hidden;box-shadow:0 1px 0 #e3e7da,0 8px 24px rgba(11,13,10,.04)}.tbl th{background:#f3f5ef;color:#3b4233;font-size:12.5px;font-weight:800;border-bottom:1px solid #e3e7da}
+.ad input,.ad textarea,.ad select{border-radius:10px;border-color:#d6dacb}.ad input:focus,.ad textarea:focus,.ad select:focus{outline:0;border-color:#0b0d0a;box-shadow:0 0 0 3px rgba(196,240,25,.45)}
+.dsh{display:grid;gap:18px}
+.hero2{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center;background:#0b0d0a;color:#fff;padding:26px 28px;border-radius:18px;position:relative;overflow:hidden}
+.hero2:after{content:"";position:absolute;inset-inline-end:-60px;top:-90px;width:280px;height:280px;border-radius:50%;border:38px solid rgba(196,240,25,.14);pointer-events:none}
+.hero2 small{color:#aab2a0;font-weight:700}.hero2 h2{margin:4px 0 6px;font-size:30px;font-weight:900;color:#fff}.hero2 p{margin:0;color:#cdd2c4}.hero2 .fl{position:relative;z-index:1}
+.hero2 .b{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.18)}.hero2 .b:hover{border-color:#c4f019}.hero2 .b.pri{background:#c4f019;color:#0b0d0a;border-color:#c4f019}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.kc{background:#fff;border-radius:16px;padding:16px 18px;box-shadow:0 1px 0 #e3e7da,0 8px 24px rgba(11,13,10,.04);transition:transform .2s,box-shadow .2s}.kc:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(11,13,10,.1)}
+.kt{display:flex;align-items:center;gap:10px;color:#5b6350;font-weight:700;font-size:13px}.kt i{width:32px;height:32px;border-radius:10px;background:#f0f6d8;color:#3a5200;display:grid;place-items:center}
+.kc>b{display:block;font-size:32px;font-weight:900;margin:10px 0 2px;font-variant-numeric:tabular-nums}.kb{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.spk{display:block}.spk .sl{fill:none;stroke:#0b0d0a;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}.spk .sa{fill:rgba(196,240,25,.28)}
+.kb em{font-style:normal;font-weight:800;font-size:12px;padding:2px 8px;border-radius:99px}.kb .up{background:#e6f7c0;color:#2f4a00}.kb .dn2{background:#fddada;color:#a3121c}
+.g3{display:grid;grid-template-columns:1.7fr 1fr 1fr;gap:18px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px}.g3 .bx,.g2 .bx{margin:0}
+.pn{padding:20px}.ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:14px}.ph h3{margin:0;font-size:16px;font-weight:900}.ph small{color:#7a8270;font-size:12px}.ph a{cursor:pointer;color:#4d6f00;font-weight:800;font-size:13px}
+.ar{width:100%;height:190px;display:block}.ar .gl{stroke:#eef0ea;stroke-width:1}.ar .al{fill:none;stroke:#0b0d0a;stroke-width:2.2;stroke-linejoin:round;vector-effect:non-scaling-stroke}.ar .ad2{fill:#c4f019;stroke:#0b0d0a;stroke-width:1.6;vector-effect:non-scaling-stroke}
+.ax{display:flex;justify-content:space-between;color:#7d8575;font-size:11px;margin-top:2px}
+.dn{display:flex;flex-direction:column;align-items:center;gap:12px}.dn .dnn{font-size:20px;font-weight:900;fill:#0b0d0a}.dn .dnl{font-size:7px;fill:#7a8270}.dn ul{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:7px}.dn li{display:flex;align-items:center;gap:8px;font-size:13.5px}.dn li i{width:10px;height:10px;border-radius:3px}.dn li span{flex:1}
+.hl{display:grid;gap:4px}.hl button{display:flex;align-items:center;gap:10px;border:0;background:#f7f9f2;border-radius:10px;padding:10px 12px;font-family:inherit;cursor:pointer;text-align:right;transition:background .15s}.hl button:hover{background:#eef4d6}.hl span{flex:1;font-size:13.5px;color:#3b4233;font-weight:700}.hl b{font-size:13px}
+.dot{width:10px;height:10px;border-radius:50%;background:#7fb800;box-shadow:0 0 0 4px rgba(127,184,0,.18)}.dot.m{background:#e0a100;box-shadow:0 0 0 4px rgba(224,161,0,.18)}.dot.r{background:#d9202c;box-shadow:0 0 0 4px rgba(217,32,44,.18)}
+.tp2{display:grid;grid-template-columns:22px 56px 1fr auto;gap:12px;align-items:center;padding:9px 6px;border-radius:10px;cursor:pointer;transition:background .15s}.tp2:hover{background:#f7f9f2}.tp2 .rk{color:#7a8270;font-size:13px;text-align:center}.tp2 img,.tp2 .ni{width:56px;height:40px;object-fit:cover;border-radius:8px;background:#e9ecdf;display:block}.tp2 span{font-weight:700;font-size:14px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}.tp2 em{font-style:normal;font-weight:900;font-size:13px}
+.mb{height:5px;border-radius:99px;background:#eef0ea;margin-top:5px;overflow:hidden}.mb i{display:block;height:100%;background:#c4f019;border-radius:99px}
+.rw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 6px;border-bottom:1px solid #eef0ea;cursor:pointer;transition:background .15s}.rw:hover{background:#f7f9f2}.rw:last-child{border:0}.rw span{font-weight:700;font-size:14px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}.rw small{color:#7a8270;font-size:12px}
+.bk{background:#d9202c;color:#fff;text-decoration:none;font-size:11px;font-weight:800;padding:1px 7px;border-radius:5px;margin-inline-end:6px}
+.st{border-radius:99px;padding:3px 12px}
+@media(max-width:1100px){.g3{grid-template-columns:1fr 1fr}.g3>:first-child{grid-column:1/-1}}
+@media(max-width:800px){.g3,.g2{grid-template-columns:1fr}.hero2{padding:20px}.hero2 h2{font-size:24px}.ct{padding:14px}}
+`; };
 function CountUp({ n }) {
   const [v, setV] = useState(0);
   useEffect(() => { let f = 0, raf; const from = v, to = n; const t0 = performance.now(); const step = (t) => { f = Math.min(1, (t - t0) / 600); setV(Math.round(from + (to - from) * (1 - Math.pow(1 - f, 3)))); if (f < 1) raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); return () => cancelAnimationFrame(raf); }, [n]);
