@@ -82,6 +82,7 @@ export default async function Root({ children }) {
               <Link href="/p/terms">الشروط والأحكام</Link>
               <Link href="/p/team">فريق لماح</Link>
               <Link href="/p/privacy">سياسة الخصوصية</Link>
+              <Link href="/p/editorial">السياسة التحريرية</Link>
               <Link href="/p/platforms">منصاتنا</Link>
               <Link href="/p/jobs">الوظائف</Link>
               <Link href="/p/contact">تواصل معنا</Link>
