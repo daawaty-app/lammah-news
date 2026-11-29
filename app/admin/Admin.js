@@ -354,8 +354,8 @@ function Media({ d, load, say }) {
       <input hidden multiple type="file" accept="image/*" ref={ref} onChange={(e) => { up([...e.target.files]); e.target.value = ''; }} />
     </div>
     <div className="fl"><input placeholder="بحث في الصور" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 260 }} /></div>
-    <div className="mg2">{list.map((m) => (<div className="mc" key={m.id}><img src={m.url} alt="" loading="lazy" />
-      <div className="mc-b"><button className="b" onClick={() => { navigator.clipboard && navigator.clipboard.writeText(location.origin + m.url); say('تم نسخ الرابط'); }}>نسخ الرابط</button>
+    <div className="dmg">{list.map((m) => (<div className="dmc" key={m.id}><img src={m.url} alt="" loading="lazy" />
+      <div className="dmcb"><button className="b" onClick={() => { navigator.clipboard && navigator.clipboard.writeText(location.origin + m.url); say('تم نسخ الرابط'); }}>نسخ الرابط</button>
       <button className="b dg" onClick={async () => { if (confirm('نقل الصورة إلى سلة المهملات؟')) { const j = await api('media.delete', { id: m.id }); await load(); say('اتنقلت لسلة المهملات', j.trashed); } }}>حذف</button></div></div>))}</div>
     {!list.length && <p className="mt">لا توجد صور.</p>}
   </>);
@@ -668,10 +668,10 @@ details{background:#fff;padding:12px;margin-top:12px}summary{cursor:pointer;font
 
 .dz{border:2px dashed #cfd5c2;border-radius:16px;background:#fff;padding:26px;text-align:center;cursor:pointer;display:flex;flex-direction:column;gap:6px;margin-bottom:14px;transition:.15s}
 .dz b{font-size:16px}.dz small{color:#6b7060}.dz.on,.dz:hover{border-color:#C4F019;background:#f6fddb}
-.mg2{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:12px}
-.mc{background:#fff;border:1px solid #e6e8e0;border-radius:14px;overflow:hidden}
-.mc img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#eef0e8}
-.mc-b{display:flex;gap:6px;padding:8px;justify-content:space-between}
+.dmg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:12px}
+.dmc{background:#fff;border:1px solid #e6e8e0;border-radius:14px;overflow:hidden}
+.dmc img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#eef0e8}
+.dmcb{display:flex;gap:6px;padding:8px;justify-content:space-between}
 .pg-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:14px}
 .pg-i{background:#fff;border:1px solid #e6e8e0;border-radius:14px;padding:12px;text-align:right;cursor:pointer;display:flex;flex-direction:column;gap:3px;font:inherit}
 .pg-i small{color:#6b7060;font-size:11px}.pg-i.on{border-color:#0b0d0a;box-shadow:inset 0 -3px 0 #C4F019}.pg-i.add{align-items:center;justify-content:center;border-style:dashed;color:#6b7060}
