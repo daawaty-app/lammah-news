@@ -61,6 +61,7 @@ function Login() {
 
 function Panel() {
   const [d, setD] = useState(null); const [tab, setTab] = useState('dash'); const [edit, setEdit] = useState(null); const [toast, setToast] = useState(null); const tt = useRef(null); const [nav, setNav] = useState(false); const [z, setZ] = useState(100); const [cmp, setCmp] = useState(false);
+  const [pw, setPw] = useState(false);
   useEffect(() => { try { const a = +localStorage.getItem('lm_zoom'); if (a >= 70 && a <= 160) setZ(a); setCmp(localStorage.getItem('lm_cmp') === '1'); } catch {} }, []);
   const setZoom = (v) => { const n = Math.max(70, Math.min(160, v)); setZ(n); try { localStorage.setItem('lm_zoom', n); } catch {} };
   const togCmp = () => { const n = !cmp; setCmp(n); try { localStorage.setItem('lm_cmp', n ? '1' : '0'); } catch {} };
@@ -77,7 +78,6 @@ function Panel() {
   const T = owner ? [...T0, ['users', 'الأدوار والحسابات']] : T0.filter((x) => vis[x[0]]);
   const GRP = { dash: 'عام', articles: 'المحتوى', seo: 'المحتوى', cats: 'المحتوى', authors: 'المحتوى', media: 'المحتوى', pages: 'المحتوى', menu: 'الموقع', look: 'الموقع', site: 'الموقع', subs: 'التواصل', msgs: 'التواصل', trash: 'الإدارة', backup: 'الإدارة', audit: 'الإدارة', users: 'الإدارة' };
   const ctx = { d, load, say, setEdit, setTab };
-  const [pw, setPw] = useState(false);
   return (<div className={'shell' + (cmp ? ' cmp' : '')} style={{ zoom: z / 100, '--z': z / 100 }}>
     <aside className={'sd' + (nav ? ' o' : '')}>
       <div className="sdh"><img src="/logo.png" alt="" /><small>{d.roleName}{d.me && d.role !== 'owner' ? ' · ' + d.me : ''}</small></div>
