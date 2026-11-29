@@ -282,6 +282,7 @@ function Editor({ d, load, say, edit, setEdit }) {
         <input hidden type="file" accept="image/*" ref={fileRef} onChange={(e) => { insImg(e.target.files[0]); e.target.value = ''; }} />
       </div>
       {prev ? <div className="body pvb" dangerouslySetInnerHTML={{ __html: md(a.body) }} /> : <textarea ref={ta} className="bd" rows={22} placeholder="اكتب المقال هنا..." value={a.body} onChange={(e) => S('body', e.target.value)} />}
+      {(() => { const w = (a.body || '').trim().split(/\s+/).filter(Boolean).length; const tl = (a.title || '').length; const el = (a.excerpt || '').length; return <div className="edst"><span className={w >= 400 ? 'ok' : ''}>{w} كلمة</span><span>≈ {Math.max(1, Math.round(w / 200))} د قراءة</span><span className={tl > 0 && tl <= 70 ? 'ok' : ''}>العنوان {tl}</span><span className={el >= 80 && el <= 200 ? 'ok' : ''}>الملخص {el}</span></div>; })()}
       <details><summary>إعدادات SEO</summary>
         <label>عنوان محركات البحث<input value={a.seoTitle || ''} onChange={(e) => S('seoTitle', e.target.value)} /></label>
         <label>وصف محركات البحث<textarea rows={2} value={a.seoDesc || ''} onChange={(e) => S('seoDesc', e.target.value)} /></label>
@@ -639,6 +640,9 @@ details{background:#fff;padding:12px;margin-top:12px}summary{cursor:pointer;font
 .mx td,.mx th{text-align:center!important}.mx td:first-child,.mx th:first-child{text-align:right!important}.mx .y{color:#2f6b00;font-weight:900}.mx .n{color:#b3b8ab}
 @media(max-width:900px){.lgw{justify-content:center;padding:20px;background-position:18% top}.lgw:before{background:linear-gradient(180deg,rgba(5,6,5,.2),rgba(5,6,5,.85) 60%)}.lgcard{padding:26px 20px}}
 @media(max-width:900px){.sd{position:fixed;z-index:20;inset-block:0;inset-inline-start:0;transform:translateX(100%);transition:transform .25s}.sd.o{transform:none}.tb .bg{display:block}.ed,.two{grid-template-columns:1fr}.ct{padding:12px}}
+
+.edst{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}.edst span{background:#f2f4f6;border-radius:999px;padding:4px 12px;font-size:12px;color:#5b6570;font-weight:600}.edst span.ok{background:#eefad0;color:#4b6a00}
+.eds .bx:first-child{position:sticky;top:76px;z-index:3}
 /* ===== v2 dashboard redesign (revert: git checkout pre-dash-redesign) ===== */
 @media(max-width:700px){.zm{display:none}.tb{padding:10px 12px;gap:8px}.tb b{white-space:nowrap;font-size:16px;overflow:hidden;text-overflow:ellipsis}.tb .b.pri{padding:7px 12px;white-space:nowrap}.hero2{padding:18px}.hero2 .fl .b{padding:7px 12px;font-size:13px}.kc>b{font-size:24px}.dph{flex-wrap:wrap}.tp2{grid-template-columns:18px 48px 1fr auto;gap:8px}.sd{width:78vw;max-width:300px;box-shadow:-20px 0 60px rgba(0,0,0,.4)}}
 .sdbk{position:fixed;inset:0;background:rgba(5,6,5,.5);z-index:19;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
