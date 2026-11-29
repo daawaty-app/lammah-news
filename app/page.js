@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getSettings, getCats, publishedArticles, ago, subscribers, siteUrl } from '@/lib/data';
-import { Thumb, CatTag, Card, Row, SecHead, MostRead, BrkBadge, isBrk, AdBanner } from '@/components/Parts';
+import { Bds, dt, Thumb, CatTag, Card, Row, SecHead, MostRead, BrkBadge, isBrk, AdBanner } from '@/components/Parts';
 import { Newsletter } from '@/components/Client';
 import { MatchesWidget } from '@/components/Matches';
 import { getMatches } from '@/lib/matches';
@@ -42,12 +42,12 @@ export default async function Home() {
     <section className="sec"><div className="w hero">
       <Link href={`/article/${lead.slug}`} className={"lead rv" + (lead === brkA ? " lead-brk" : "")}>
         <Thumb a={lead} w={1080} />
-        <div className="ov"><BrkBadge a={lead} big /><CatTag cats={cats} id={lead.category} /><h1>{lead.title}</h1><p>{lead.excerpt}</p></div>
+        <div className="ov"><Bds a={lead} cats={cats} big /><h1>{dt(lead)}</h1><p>{lead.excerpt}</p></div>
       </Link>
       <div className="side">
         {side.map((a) => (
           <Link key={a.id} href={`/article/${a.slug}`} className="rv"><span className="t"><Thumb a={a} /></span>
-            <span><BrkBadge a={a} /><CatTag cats={cats} id={a.category} /><h4>{a.title}</h4><span className="meta">{ago(a.publishedAt)}</span></span></Link>
+            <span><Bds a={a} cats={cats} /><h4>{dt(a)}</h4><span className="meta">{ago(a.publishedAt)}</span></span></Link>
         ))}
       </div>
     </div></section>
