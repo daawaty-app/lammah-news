@@ -314,14 +314,15 @@ function Cats({ d, load, say }) {
   const U = (i, k, v) => setC(c.map((x, j) => j === i ? { ...x, [k]: v } : x));
   async function save() { const j = await api('cats.save', { cats: c.map((x) => ({ ...x, slug: x.slug || x.id })) }); if (j.ok) { await load(); say('تم الحفظ'); } }
   const mv = (i, n) => { const a = [...c]; const [x] = a.splice(i, 1); a.splice(i + n, 0, x); setC(a); };
+  const cnt = (id) => d.articles.filter((a) => a.category === id && a.status === 'published').length;
   return (<>
-    {c.map((x, i) => (<div className="bx rowf" key={x.id}>
-      <input value={x.name} onChange={(e) => U(i, 'name', e.target.value)} placeholder="اسم القسم" />
-      <input dir="ltr" value={x.slug} onChange={(e) => U(i, 'slug', e.target.value.replace(/[^\w-]/g, ''))} placeholder="slug" style={{ maxWidth: 140 }} />
-      <input value={x.desc || ''} onChange={(e) => U(i, 'desc', e.target.value)} placeholder="وصف" />
-      <input type="color" value={x.color || '#222222'} onChange={(e) => U(i, 'color', e.target.value)} />
-      <button className="b" onClick={() => i > 0 && mv(i, -1)}>↑</button><button className="b" onClick={() => i < c.length - 1 && mv(i, 1)}>↓</button>
-      <button className="b dg" onClick={() => { if (d.articles.some((a) => a.category === x.id)) return say('في مقالات في القسم ده، انقلها الأول'); setC(c.filter((_, j) => j !== i)); }}>حذف</button></div>))}
+    <div className="cg">{c.map((x, i) => (<div className="cc" key={x.id} style={{ '--cc': x.color || '#222222' }}>
+      <div className="cc-h"><span className="cc-n">{cnt(x.id).toLocaleString('ar-EG')}<small>مقال منشور</small></span><input type="color" value={x.color || '#222222'} onChange={(e) => U(i, 'color', e.target.value)} title="لون القسم" /></div>
+      <label>الاسم<input value={x.name} onChange={(e) => U(i, 'name', e.target.value)} placeholder="اسم القسم" /></label>
+      <label>الرابط<input dir="ltr" value={x.slug} onChange={(e) => U(i, 'slug', e.target.value.replace(/[^\w-]/g, ''))} placeholder="slug" /></label>
+      <label>الوصف<input value={x.desc || ''} onChange={(e) => U(i, 'desc', e.target.value)} placeholder="وصف" /></label>
+      <div className="cc-f"><button className="b" onClick={() => i > 0 && mv(i, -1)} title="تقديم">↑</button><button className="b" onClick={() => i < c.length - 1 && mv(i, 1)} title="تأخير">↓</button>
+      <button className="b dg" onClick={() => { if (d.articles.some((a) => a.category === x.id)) return say('في مقالات في القسم ده، انقلها الأول'); setC(c.filter((_, j) => j !== i)); }}>حذف</button></div></div>))}</div>
     <div className="fl"><button className="b" onClick={() => { const id = 'c' + Math.random().toString(36).slice(2, 6); setC([...c, { id, slug: id, name: 'قسم جديد', color: '#222222', desc: '' }]); }}>+ قسم</button><button className="b pri" onClick={save}>حفظ الأقسام</button></div>
   </>);
 }
@@ -330,11 +331,14 @@ function Authors({ d, load, say }) {
   const [c, setC] = useState(d.authors);
   const U = (i, k, v) => setC(c.map((x, j) => j === i ? { ...x, [k]: v } : x));
   async function save() { const j = await api('authors.save', { authors: c.map((x) => ({ ...x, slug: x.slug || x.id })) }); if (j.ok) { await load(); say('تم الحفظ'); } }
+  const cnt = (id) => d.articles.filter((a) => a.author === id && a.status === 'published').length;
   return (<>
-    {c.map((x, i) => (<div className="bx rowf" key={x.id}>
-      <input value={x.name} onChange={(e) => U(i, 'name', e.target.value)} placeholder="الاسم" /><input dir="ltr" value={x.slug} onChange={(e) => U(i, 'slug', e.target.value.replace(/[^\w-]/g, ''))} style={{ maxWidth: 130 }} />
-      <input value={x.bio || ''} onChange={(e) => U(i, 'bio', e.target.value)} placeholder="نبذة" />
-      <button className="b dg" onClick={() => { if (c.length < 2) return say('لازم كاتب واحد على الأقل'); setC(c.filter((_, j) => j !== i)); }}>حذف</button></div>))}
+    <div className="cg">{c.map((x, i) => (<div className="cc au" key={x.id}>
+      <div className="cc-h"><span className="av">{(x.name || '؟').trim().charAt(0)}</span><span className="cc-n">{cnt(x.id).toLocaleString('ar-EG')}<small>مقال منشور</small></span></div>
+      <label>الاسم<input value={x.name} onChange={(e) => U(i, 'name', e.target.value)} placeholder="الاسم" /></label>
+      <label>الرابط<input dir="ltr" value={x.slug} onChange={(e) => U(i, 'slug', e.target.value.replace(/[^\w-]/g, ''))} /></label>
+      <label>نبذة<input value={x.bio || ''} onChange={(e) => U(i, 'bio', e.target.value)} placeholder="نبذة" /></label>
+      <div className="cc-f"><button className="b dg" onClick={() => { if (c.length < 2) return say('لازم كاتب واحد على الأقل'); setC(c.filter((_, j) => j !== i)); }}>حذف</button></div></div>))}</div>
     <div className="fl"><button className="b" onClick={() => { const id = 'a' + Math.random().toString(36).slice(2, 6); setC([...c, { id, slug: id, name: 'كاتب جديد', bio: '' }]); }}>+ كاتب</button><button className="b pri" onClick={save}>حفظ</button></div>
   </>);
 }
@@ -643,6 +647,17 @@ details{background:#fff;padding:12px;margin-top:12px}summary{cursor:pointer;font
 
 .edst{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}.edst span{background:#f2f4f6;border-radius:999px;padding:4px 12px;font-size:12px;color:#5b6570;font-weight:600}.edst span.ok{background:#eefad0;color:#4b6a00}
 .eds .bx:first-child{position:sticky;top:76px;z-index:3}
+
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-bottom:14px}
+.cc{background:#fff;border:1px solid #e6e8e0;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:9px;border-top:4px solid var(--cc,#C4F019)}
+.cc.au{border-top-color:#0b0d0a}
+.cc-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cc-n{font-size:26px;font-weight:800;line-height:1}.cc-n small{display:block;font-size:11px;font-weight:500;color:#6b7060;margin-top:3px}
+.cc label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#6b7060}
+.cc label input{width:100%}
+.cc input[type=color]{width:36px;height:36px;padding:2px;border-radius:10px;border:1px solid #e6e8e0;background:#fff}
+.cc-f{display:flex;gap:6px;justify-content:flex-start;margin-top:2px}
+.av{width:42px;height:42px;border-radius:50%;background:#C4F019;color:#0b0d0a;display:grid;place-items:center;font-weight:800;font-size:18px}
 /* ===== v2 dashboard redesign (revert: git checkout pre-dash-redesign) ===== */
 @media(max-width:700px){.zm{display:none}.tb{padding:10px 12px;gap:8px}.tb b{white-space:nowrap;font-size:16px;overflow:hidden;text-overflow:ellipsis}.tb .b.pri{padding:7px 12px;white-space:nowrap}.hero2{padding:18px}.hero2 .fl .b{padding:7px 12px;font-size:13px}.kc>b{font-size:24px}.dph{flex-wrap:wrap}.tp2{grid-template-columns:18px 48px 1fr auto;gap:8px}.sd{width:78vw;max-width:300px;box-shadow:-20px 0 60px rgba(0,0,0,.4)}}
 .sdbk{position:fixed;inset:0;background:rgba(5,6,5,.5);z-index:19;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
