@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getSettings, getCats, publishedArticles, ago, subscribers, siteUrl } from '@/lib/data';
-import { Thumb, CatTag, Card, Row, SecHead, MostRead } from '@/components/Parts';
+import { Thumb, CatTag, Card, Row, SecHead, MostRead, BrkBadge, isBrk } from '@/components/Parts';
 import { Newsletter } from '@/components/Client';
 import { MatchesWidget } from '@/components/Matches';
 import { getMatches } from '@/lib/matches';
@@ -17,6 +17,7 @@ export default async function Home() {
   const nowT = Date.now();
   const pins = arts.filter((a) => a.featured && a.pinnedAt && nowT < a.pinnedAt + (a.pinHours || 2) * 3600000).sort((a, b) => b.pinnedAt - a.pinnedAt);
   const lead = pins[0] || arts[0];
+  const brkA = arts.filter(isBrk).sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0))[0];
   const pool = arts.filter((a) => a !== lead);
   const side = [];
   let prev = lead?.category;
@@ -37,15 +38,16 @@ export default async function Home() {
   ];
   return (<>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+    {brkA && (<div className="w"><Link href={`/article/${brkA.slug}`} className="brkband"><span className="brk-b big"><i />عاجل</span><strong>{brkA.title}</strong><em>{ago(brkA.publishedAt)}</em></Link></div>)}
     <section className="sec"><div className="w hero">
       <Link href={`/article/${lead.slug}`} className="lead rv">
         <Thumb a={lead} w={1080} />
-        <div className="ov"><CatTag cats={cats} id={lead.category} /><h1>{lead.title}</h1><p>{lead.excerpt}</p></div>
+        <div className="ov"><BrkBadge a={lead} big /><CatTag cats={cats} id={lead.category} /><h1>{lead.title}</h1><p>{lead.excerpt}</p></div>
       </Link>
       <div className="side">
         {side.map((a) => (
           <Link key={a.id} href={`/article/${a.slug}`} className="rv"><span className="t"><Thumb a={a} /></span>
-            <span><CatTag cats={cats} id={a.category} /><h4>{a.title}</h4><span className="meta">{ago(a.publishedAt)}</span></span></Link>
+            <span><BrkBadge a={a} /><CatTag cats={cats} id={a.category} /><h4>{a.title}</h4><span className="meta">{ago(a.publishedAt)}</span></span></Link>
         ))}
       </div>
     </div></section>

@@ -1,6 +1,11 @@
 import Link from 'next/link';
 import { ago } from '@/lib/data';
 
+export const isBrk = (a) => !!a.breaking && Date.now() - (a.publishedAt || 0) < 12 * 3600000;
+export function BrkBadge({ a, big }) {
+  return isBrk(a) ? <span className={'brk-b' + (big ? ' big' : '')}><i />عاجل</span> : null;
+}
+
 export const imgOf = (a) => a.image || '';
 export function Thumb({ a, cls = 'thumb', w = 640 }) {
   return (
@@ -19,7 +24,7 @@ export function Card({ a, cats }) {
     <Link href={`/article/${a.slug}`} className="card rv" style={{ display: 'block' }}>
       <Thumb a={a} />
       <div className="b">
-        <CatTag cats={cats} id={a.category} />
+        <BrkBadge a={a} /><CatTag cats={cats} id={a.category} />
         <h3>{a.title}</h3>
         {a.excerpt && <p>{a.excerpt}</p>}
         <div className="meta">{ago(a.publishedAt)}</div>
@@ -32,7 +37,7 @@ export function Row({ a, cats }) {
     <Link href={`/article/${a.slug}`} className="row rv">
       <span className="t"><Thumb a={a} /></span>
       <span style={{ flex: 1 }}>
-        <CatTag cats={cats} id={a.category} />
+        <BrkBadge a={a} /><CatTag cats={cats} id={a.category} />
         <h3>{a.title}</h3>
         <p style={{ margin: 0, color: 'var(--muted)' }}>{a.excerpt}</p>
         <span className="meta">{ago(a.publishedAt)}</span>

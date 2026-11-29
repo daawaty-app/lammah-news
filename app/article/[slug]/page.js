@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getSettings, getCats, getAuthors, publishedArticles, getArticleBySlug, siteUrl, fmtDT } from '@/lib/data';
 import { md, readMins, plain } from '@/lib/md';
-import { Card, CatTag } from '@/components/Parts';
+import { Card, CatTag, BrkBadge } from '@/components/Parts';
 import { Share, ViewTracker, ImgInfo } from '@/components/Client';
 
 export async function generateMetadata({ params }) {
@@ -22,8 +22,8 @@ export default async function Article({ params }) {
   return (<div className="w sec"><article className="art">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
     <div className="pr-head"><img src={s.logo || '/logo.png'} alt={s.name} /><span>{s.name} | {s.tagline}</span></div>
-    <CatTag cats={cats} id={a.category} />
-    <h1 className="rv">{a.title}</h1>
+    <BrkBadge a={a} big /><CatTag cats={cats} id={a.category} />
+    <h1 className={"rv" + (a.breaking && Date.now() - (a.publishedAt || 0) < 12 * 3600000 ? " brk-h" : "")}>{a.title}</h1>
     {a.excerpt && <p className="ex">{a.excerpt}</p>}
     <div className="byl meta">
       {au && <Link href={`/author/${au.slug}`} style={{ fontWeight: 800, color: 'var(--text)' }}>{au.name}</Link>}

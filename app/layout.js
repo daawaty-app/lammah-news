@@ -68,7 +68,7 @@ export default async function Root({ children }) {
         </div></header>
         <MainNav items={navItems} />
         {tick.length > 0 && (
-          <div className="tick"><div className="w"><b>{s.tickerLabel}</b>
+          <div className="tick"><div className="w"><b><i />{s.tickerLabel}</b>
             <div className="tk"><div>{[...tick, ...tick].map((x, i) => x.h ? <Link key={i} href={x.h}>{x.t}</Link> : <span key={i} style={{ fontWeight: 700, fontSize: 14 }}>{x.t}</span>)}</div></div>
           </div></div>
         )}
