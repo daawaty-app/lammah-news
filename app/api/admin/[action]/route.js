@@ -5,6 +5,7 @@ import * as D from '@/lib/data';
 import { persistent, set, get, del, hset, hdel, hgetall, hget, J } from '@/lib/store';
 
 export const dynamic = 'force-dynamic';
+globalThis.__lm_nocache = true;
 const bad = (m, c = 400) => Response.json({ ok: false, error: m }, { status: c });
 const audit = async (who, role, act, info = '') => { try { const id = Date.now() + '-' + Math.random().toString(36).slice(2, 6); await hset('lm:audit', id, JSON.stringify({ at: Date.now(), who, role, act, info: String(info).slice(0, 140) })); } catch {} };
 const TR = 'lm:trash'; const TTL = 30 * 864e5;
