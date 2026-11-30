@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { ago } from '@/lib/data';
 
-export const isBrk = (a) => !!a.breaking && Date.now() - (a.publishedAt || 0) < 12 * 3600000;
+import { isBrk as _isBrk } from '@/lib/brk';
+export const isBrk = (a) => _isBrk(a);
 export const dt = (a) => (a && a.title ? String(a.title).replace(/^\s*(عاجل|عاجل جدا|عاجل جدًا)\s*[:：|\-–]\s*/, '') : '');
 export function Bds({ a, cats, big }) {
   return <div className="bds"><BrkBadge a={a} big={big} /><CatTag cats={cats} id={a.category} /></div>;

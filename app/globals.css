@@ -30,7 +30,7 @@ img{max-width:100%;display:block}
 .tick .w{display:flex;align-items:center;gap:14px;height:42px;overflow:hidden}
 .tick b{background:var(--breaking);color:#fff;padding:2px 12px;font-size:14px;flex:none}
 .tk{overflow:hidden;flex:1;position:relative}
-.tk div{display:inline-flex;gap:50px;white-space:nowrap;animation:tk 40s linear infinite;padding-inline-start:100%}
+.tk div{display:inline-flex;gap:50px;white-space:nowrap;animation:tk 72s linear infinite;padding-inline-start:100%}
 .tk:hover div{animation-play-state:paused}
 .tk a{font-weight:700;font-size:14px}.tk a:hover{color:var(--link)}
 @keyframes tk{to{transform:translateX(100%)}}

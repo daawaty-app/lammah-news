@@ -1,3 +1,4 @@
+import { isBrk } from '@/lib/brk';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getSettings, getCats, getAuthors, publishedArticles, getArticleBySlug, siteUrl, fmtDT } from '@/lib/data';
@@ -23,7 +24,7 @@ export default async function Article({ params }) {
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
     <div className="pr-head"><img src={s.logo || '/logo.png'} alt={s.name} /><span>{s.name} | {s.tagline}</span></div>
     <Bds a={a} cats={cats} big />
-    <h1 className={"rv" + (a.breaking && Date.now() - (a.publishedAt || 0) < 12 * 3600000 ? " brk-h" : "")}>{dt(a)}</h1>
+    <h1 className={"rv" + (isBrk(a) ? " brk-h" : "")}>{dt(a)}</h1>
     {a.excerpt && <p className="ex">{a.excerpt}</p>}
     <div className="byl meta">
       {au && <Link href={`/author/${au.slug}`} style={{ fontWeight: 800, color: 'var(--text)' }}>{au.name}</Link>}

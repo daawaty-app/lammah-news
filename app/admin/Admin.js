@@ -131,7 +131,7 @@ function Dash({ d, setEdit, setTab }) {
   const cat = (id) => d.cats.find((c) => c.id === id)?.name || '';
   const sc = arts.filter((a) => a.status !== 'trash').map((a) => seoCheck(a, arts).score); const avg = sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : 0;
   const unread = d.msgs.filter((m) => !m.read).length; const drafts = arts.filter((a) => a.status === 'draft').length; const sched = arts.filter((a) => a.status === 'scheduled').length;
-  const brk = pub.filter((a) => a.breaking && now - a.publishedAt < 6 * 3600e3);
+  const brk = pub.filter((a) => a.breaking && now - a.publishedAt < (Number(a.brkHours) > 0 ? Number(a.brkHours) : 12) * 3600e3);
   const noSeo = pub.filter((a) => !(a.seoTitle || '').trim() || !(a.seoDesc || '').trim()).length;
   const last = pub.reduce((m, a) => Math.max(m, a.publishedAt || 0), 0); const ago = last ? Math.max(1, Math.round((now - last) / 60000)) : 0;
   const agoT = !last ? '—' : ago < 60 ? `قبل ${ago.toLocaleString('ar-EG')} دقيقة` : `قبل ${Math.round(ago / 60).toLocaleString('ar-EG')} ساعة`;
@@ -297,6 +297,7 @@ function Editor({ d, load, say, edit, setEdit }) {
         <label className="ck"><input type="checkbox" checked={!!a.featured} onChange={(e) => S('featured', e.target.checked)} />تثبيت في رأس الرئيسية (ينتهي تلقائيًا)</label>
         {a.featured && <label>مدة التثبيت (ساعات)<input type="number" min="0.25" step="0.25" value={a.pinHours || 2} onChange={(e) => S('pinHours', e.target.value)} /></label>}
         <label className="ck"><input type="checkbox" checked={!!a.breaking} onChange={(e) => S('breaking', e.target.checked)} />خبر عاجل (الشريط العلوي)</label>
+        {a.breaking && <label>مدة العاجل (ساعات، ينتهي تلقائيًا)<input type="number" min="0.25" max="168" step="0.25" value={a.brkHours || 12} onChange={(e) => S('brkHours', e.target.value)} /></label>}
         <div className="fl"><button className="b pri" disabled={busy} onClick={() => save(a.status === 'draft' ? 'published' : a.status)}>{a.status === 'draft' ? 'نشر' : 'حفظ'}</button>
           <button className="b" disabled={busy} onClick={() => save('draft')}>حفظ كمسودة</button></div>
         {a.id && a.status === 'published' && <a className="lk" href={`/article/${a.slug}`} target="_blank">عرض المقال ↗</a>}

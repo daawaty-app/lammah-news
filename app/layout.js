@@ -1,3 +1,4 @@
+import { isBrk } from '@/lib/brk';
 import './globals.css';
 import Link from 'next/link';
 import { getSettings, getCats, publishedArticles, siteUrl, fmtDate } from '@/lib/data';
@@ -40,7 +41,7 @@ export default async function Root({ children }) {
   const s = await getSettings();
   const cats = await getCats();
   const arts = await publishedArticles();
-  const breaking = arts.filter((a) => a.breaking).slice(0, 8);
+  const breaking = arts.filter((a) => isBrk(a)).slice(0, 8);
   const tick = s.tickerOn ? (s.tickerCustom ? s.tickerCustom.split('\n').filter(Boolean).map((t) => ({ t })) : breaking.map((a) => ({ t: String(a.title).replace(/^\s*عاجل\s*[:：|\-–]\s*/, ''), h: `/article/${a.slug}` }))) : [];
   const css = `:root{--primary:${s.c_primary};--dark:${s.c_dark};--link:${s.c_link};--bg:${s.c_bg};--text:${s.c_text};--muted:${s.c_muted};--card:${s.c_card};--line:${s.c_line};--breaking:${s.c_breaking};--font:'${s.font}'}[data-theme=dark]{--bg:${s.d_bg};--text:${s.d_text};--muted:${s.d_muted};--card:${s.d_card};--line:${s.d_line};--link:${s.c_primary};--rule:#3a4132}`;
   const soc = Object.entries({ ...s.social, tiktok: (s.social || {}).tiktok || 'https://www.tiktok.com/@bylammahh', facebook: (s.social || {}).facebook || 'https://www.facebook.com/share/1A4K7hhKrx/' }).filter(([k, v]) => v && IC[k]);

@@ -1,10 +1,11 @@
+import { isBrk } from '@/lib/brk';
 import { getCats, publishedArticles } from '@/lib/data';
 import { Row } from '@/components/Parts';
 export const metadata = { title: 'عاجل', description: 'الأخبار العاجلة أولًا بأول، بترتيب الأحدث.' };
 export const revalidate = 60;
 export default async function Breaking() {
   const cats = await getCats();
-  const all = (await publishedArticles()).filter((a) => a.breaking).sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0));
+  const all = (await publishedArticles()).filter((a) => isBrk(a)).sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0));
   return (<div className="w sec">
     <div className="ph1"><h1><span className="lvdot" /> عاجل</h1><p>الأخبار العاجلة فقط، بترتيب الأحدث.</p></div>
     {all.length ? <div className="rows">{all.map((a) => <Row key={a.id} a={a} cats={cats} />)}</div>
