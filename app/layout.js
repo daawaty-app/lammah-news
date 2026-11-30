@@ -80,6 +80,7 @@ export default async function Root({ children }) {
           <div className="ftop"><div className="w"><Link href="/"><img src={s.logo || '/logo.png'} alt={s.name} /></Link></div></div>
           <div className="w fbody">
             <nav className="flinks" aria-label="روابط الموقع">
+              <Link href="/p/about">من نحن</Link>
               <Link href="/p/identity">هويتنا</Link>
               <Link href="/p/terms">الشروط والأحكام</Link>
               <Link href="/p/team">فريق لماح</Link>
