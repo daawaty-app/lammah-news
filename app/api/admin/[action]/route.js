@@ -2,7 +2,7 @@ import { cookies } from 'next/headers';
 import crypto from 'node:crypto';
 import { checkToken, keyOk, makeToken, adminKeySet, hashPw, pwOk } from '@/lib/auth';
 import * as D from '@/lib/data';
-import { persistent, set, get, del, hset, hdel, hgetall, hget, J } from '@/lib/store';
+import { SNAPSHOT, persistent, set, get, del, hset, hdel, hgetall, hget, J } from '@/lib/store';
 
 export const dynamic = 'force-dynamic';
 globalThis.__lm_nocache = true;
@@ -54,6 +54,7 @@ export async function POST(req, { params }) {
   const can = (x) => !perms || perms.has(x);
   if (['article.save', 'article.delete', 'article.bulk', 'settings.save', 'cats.save', 'authors.save', 'pages.save', 'media.upload', 'media.delete', 'users.save', 'users.delete', 'roles.delete', 'import', 'export', 'reset.samples', 'trash.restore', 'trash.purge', 'trash.empty', 'trash.update', 'subs.delete', 'msgs.delete'].includes(action)) await audit(me.user, me.role, action, b.article?.title || b.title || b.id || b.user || (b.ids || []).length || '');
   const ok = (x = {}) => Response.json({ ok: true, ...x });
+  if (SNAPSHOT && !['bootstrap', 'stats', 'login', 'logout', 'article.get'].includes(action) && !/\.(list|get)$/.test(action)) return bad('الموقع في وضع القراءة المؤقت لحين رجوع قاعدة البيانات. لا يمكن النشر أو التعديل الآن.', 503);
 
   switch (action) {
     case 'bootstrap': {
