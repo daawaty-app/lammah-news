@@ -419,3 +419,17 @@ h1.brk-h{border-inline-start:6px solid #D7263D;padding-inline-start:14px}
 .strip .soc a svg{width:14px;height:14px}
 .strip .soc a:hover{background:var(--primary);border-color:var(--primary);color:#0b0d0a}
 @media(max-width:560px){.strip .wx{padding-inline-start:10px;margin-inline-start:10px}.strip .soc a{width:26px;height:26px}}
+.strip .sl,.strip .dt,.strip .wx,.strip .wx b{white-space:nowrap}
+.strip .soc{flex-wrap:nowrap;flex:none}
+.strip .wx b{flex:none}
+@media(max-width:560px){
+.strip .w{gap:8px;flex-wrap:nowrap}
+.strip .sl{flex:1;min-width:0;font-size:12px}
+.strip .wx .wc{display:none}
+.strip .wx{padding-inline-start:8px;margin-inline-start:8px}
+.strip .dt{gap:5px}
+.strip .soc{gap:5px}
+.strip .soc a{width:25px;height:25px}
+.strip .soc a svg{width:13px;height:13px}
+}
+@media(max-width:360px){.strip .dt svg{display:none}}
