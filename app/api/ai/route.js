@@ -55,7 +55,7 @@ export async function POST(req) {
 }
 
 export async function GET() {
-  const arts = await publishedArticles(); const cut = (t) => t.replace(/^عاجل:\s*/, '').split(/[:،-]/)[0].trim().slice(0, 38);
+  const arts = await publishedArticles(); const cut = (t) => (() => { const x = t.replace(/^عاجل:\s*/, ''); const f = x.split(/[:،]/)[0].trim(); return (f.length >= 12 ? f : x).slice(0, 40); })();
   const chips = ['آخر الأخبار', ...arts.slice(0, 6).filter((a) => a.title.length > 12).slice(0, 3).map((a) => 'إيه حكاية: ' + cut(a.title))];
   return Response.json({ chips });
 }
