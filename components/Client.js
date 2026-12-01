@@ -174,7 +174,7 @@ export function AiChat({ name, greeting }) {
 export function Weather() {
   const [t, setT] = useState(null);
   useEffect(() => { fetch('https://api.open-meteo.com/v1/forecast?latitude=30.04&longitude=31.24&current=temperature_2m').then((r) => r.json()).then((j) => setT(Math.round(j.current.temperature_2m))).catch(() => {}); }, []);
-  return <span className="wx">القاهرة{t !== null && <b dir="ltr"> {t}°C</b>}</span>;
+  return <span className="wx"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17.5 19a4.5 4.5 0 1 0-1.4-8.8A6 6 0 0 0 4.5 12a3.5 3.5 0 0 0 .5 7z"/></svg><span className="wc">القاهرة</span>{t !== null && <b dir="ltr">{t}°C</b>}</span>;
 }
 
 export function MainNav({ items, more }) {
