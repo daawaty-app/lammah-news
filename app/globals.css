@@ -400,3 +400,9 @@ h1.brk-h{border-inline-start:6px solid #D7263D;padding-inline-start:14px}
 .ab.liv .eco{flex:none}
 .ab.liv .eco{animation:ecoup 2.2s ease-out infinite}@keyframes ecoup{0%{transform:translate(-4px,4px);opacity:0}20%{opacity:1}70%{opacity:1}100%{transform:translate(4px,-4px);opacity:0}}@media (prefers-reduced-motion:reduce){.ab.liv .eco{animation:none}}
 .ab.liv{background:#fff;color:#0b0d0a;box-shadow:inset 0 0 0 2px #0b0d0a}[data-theme=dark] .ab.liv{background:#0b0d0a;color:#fff;box-shadow:inset 0 0 0 2px #c4f019}
+
+.tgl{width:50px;height:28px;border-radius:99px;border:1.5px solid rgba(196,240,25,.55);background:#14180f;padding:0;position:relative;display:inline-flex;align-items:center;transition:border-color .2s,background .2s}
+.tgl:hover{background:#14180f;border-color:#C4F019}
+.tgl .tk{position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#C4F019;color:#0b0d0a;display:grid;place-items:center;transition:inset-inline-start .25s ease}
+[data-theme=dark] .tgl .tk{inset-inline-start:calc(100% - 23px)}
+@media (prefers-reduced-motion:reduce){.tgl .tk{transition:none}}
