@@ -131,7 +131,9 @@ export function ThemeToggle() {
 const CHIPS = ['آخر الأخبار', 'أخبار الرياضة اليوم', 'إيه الترند دلوقتي؟', 'لخّصلي أهم خبر'];
 export function AiChat({ name, greeting }) {
   const [open, setOpen] = useState(false); const [v, setV] = useState(''); const [busy, setBusy] = useState(false);
-  const [msgs, setMsgs] = useState([{ role: 'assistant', content: greeting }]);
+  const [msgs, setMsgs] = useState([{ role: 'assistant', content: greeting }]); const [chips, setChips] = useState(CHIPS);
+  useEffect(() => { try { const h = JSON.parse(sessionStorage.getItem('lm_ai') || 'null'); if (h?.length) setMsgs(h); } catch {} fetch('/api/ai').then((r) => r.json()).then((j) => j.chips?.length && setChips(j.chips)).catch(() => {}); }, []);
+  useEffect(() => { try { if (msgs.length > 1) sessionStorage.setItem('lm_ai', JSON.stringify(msgs.slice(-12))); else sessionStorage.removeItem('lm_ai'); } catch {} }, [msgs]);
   const end = useRef(null); const inp = useRef(null);
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [msgs, open, busy]);
   useEffect(() => { if (open) setTimeout(() => inp.current?.focus(), 60); const k = (e) => e.key === 'Escape' && setOpen(false); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [open]);
@@ -159,7 +161,7 @@ export function AiChat({ name, greeting }) {
       </div>
       <div className="lai-m">
         {msgs.map((m, i) => (<div key={i} className={'lai-r ' + m.role}><div className="lai-bb"><p>{m.content}</p>{m.links?.length > 0 && <div className="lai-l">{m.links.map((l) => <a key={l.href} href={l.href}>{l.title}</a>)}</div>}</div></div>))}
-        {fresh && <div className="lai-c">{CHIPS.map((c) => <button key={c} onClick={() => ask(c)}>{c}</button>)}</div>}
+        {fresh && <div className="lai-c">{chips.map((c) => <button key={c} onClick={() => ask(c)}>{c}</button>)}</div>}
         {busy && <div className="lai-r assistant"><div className="lai-bb lai-ty"><i /><i /><i /></div></div>}
         <div ref={end} />
       </div>
