@@ -34,7 +34,7 @@ export default async function Article({ params }) {
     {a.image && (a.imgAuthor || a.imgLic) && <div className="pr-only pr-cr">الصورة: {[a.imgTitle, a.imgAuthor, a.imgLic].filter(Boolean).join(' - ')}</div>}
     <div className="body" dangerouslySetInnerHTML={{ __html: md(a.body) }} />
     <AdBanner s={s} />
-    {(a.tags || []).length > 0 && <div className="tags">{a.tags.map((t) => <Link key={t} href={`/tag/${encodeURIComponent(t)}`}>#{t}</Link>)}</div>}
+    {(a.tags || []).length > 0 && <div className="tags">{a.tags.map((t) => <Link key={t} href={`/tag/${encodeURIComponent(t)}`}>#{t.trim().replace(/\s+/g, '_')}</Link>)}</div>}
     <div className="pr-only pr-foot">{a.srcName ? <div>المصدر: {a.srcName}</div> : null}<div>تاريخ النشر: {fmtDT(a.publishedAt)}</div><div>{url}</div></div>
     <Share url={url} title={a.title} />
     <ViewTracker id={a.id} />
