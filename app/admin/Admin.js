@@ -254,6 +254,18 @@ function Editor({ d, load, say, edit, setEdit }) {
   const blank = { title: '', slug: '', excerpt: '', body: '', category: d.cats[0]?.id || 'news', author: d.authors[0]?.id || 'lammah', tags: [], image: '', status: 'draft', featured: false, breaking: false, seoTitle: '', seoDesc: '', publishedAt: 0 };
   const [a, setA] = useState(edit.id ? null : blank); const [prev, setPrev] = useState(false); const [busy, setBusy] = useState(false); const [undo, setUndo] = useState(null); const ta = useRef(); const fileRef = useRef();
   useEffect(() => { if (edit.id) api('article.get', { id: edit.id }).then((j) => j.ok && setA(j.article)); }, [edit.id]);
+  const auto = useRef({ mine: false, busy: false, snap: '' });
+  useEffect(() => {
+    if (!a || a.status !== 'draft' || (a.title || '').trim().length < 3) return;
+    if (a.id && !auto.current.mine) return;
+    const snap = JSON.stringify([a.title, a.excerpt, a.body, a.category, a.tags, a.image]);
+    if (snap === auto.current.snap) return;
+    const h = setTimeout(async () => {
+      if (auto.current.busy) return; auto.current.busy = true;
+      try { const j = await api('article.save', { article: a }); if (j.ok) { auto.current.mine = true; auto.current.snap = snap; if (!a.id) setA((x) => (x && !x.id ? { ...x, id: j.id, slug: j.slug } : x)); load(); } } catch (e) {} auto.current.busy = false;
+    }, a.id ? 4000 : 1500);
+    return () => clearTimeout(h);
+  }, [a]);
   if (!a) return <p>جاري التحميل...</p>;
   const S = (k, v) => setA((x) => ({ ...x, [k]: v }));
   function wrap(pre, post = pre, ph = 'نص') {
