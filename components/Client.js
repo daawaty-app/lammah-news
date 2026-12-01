@@ -195,7 +195,7 @@ export function MainNav({ items, more }) {
     <div className="acts">
       <Link href="/category/trend" className="ab trd">ترند</Link>
       <Link href="/breaking" className="ab brk">عاجل</Link>
-      <Link href="/live" className="ab liv"><span />مباشر</Link>
+      <Link href="/live" className="ab liv"><svg className="eco" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8" /><path d="M15 7h6v6" /></svg>اقتصاد</Link>
     </div>
   </div></div>);
 }
