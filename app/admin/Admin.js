@@ -262,7 +262,7 @@ function Editor({ d, load, say, edit, setEdit }) {
     if (snap === auto.current.snap) return;
     const h = setTimeout(async () => {
       if (auto.current.busy) return; auto.current.busy = true;
-      try { const j = await api('article.save', { article: a }); if (j.ok) { auto.current.mine = true; auto.current.snap = snap; if (!a.id) setA((x) => (x && !x.id ? { ...x, id: j.id, slug: j.slug } : x)); load(); } } catch (e) {} auto.current.busy = false;
+      try { const j = await api('article.save', { article: a, auto: true }); if (j.ok && !j.skipped) { auto.current.mine = true; auto.current.snap = snap; if (!a.id) setA((x) => (x && !x.id ? { ...x, id: j.id, slug: j.slug } : x)); load(); } } catch (e) {} auto.current.busy = false;
     }, a.id ? 4000 : 1500);
     return () => clearTimeout(h);
   }, [a]);

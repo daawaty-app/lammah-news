@@ -119,6 +119,7 @@ export async function POST(req, { params }) {
       const a = b.article || {}; if (!a.title?.trim()) return bad('العنوان مطلوب');
       const all = await D.allArticles(); const old = all.find((x) => x.id === a.id);
       if (old && perms && !can('articles.editAll') && old.createdBy !== me.user) return bad('مش مقالك', 403);
+      if (b.auto && old && old.status !== 'draft') return ok({ id: old.id, slug: old.slug, skipped: true });
       const id = old ? old.id : D.rid();
       let slug = a.slug?.trim() ? D.slugify(a.slug) : D.slugify(a.title);
       if (all.some((x) => x.slug === slug && x.id !== id)) slug += '-' + id.slice(0, 4);
