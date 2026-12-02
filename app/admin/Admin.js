@@ -161,7 +161,7 @@ function Dash({ d, setEdit, setTab }) {
 }
 
 function seoCheck(a, all) {
-  const L = (x) => (x || '').trim().length; const t = L(a.seoTitle), ds = L(a.seoDesc), body = a.body || '';
+  const L = (x) => (x || '').trim().length; const t = L(a.seoTitle), ds = L(a.seoDesc), body = a.body || ''; const bodyLen = typeof a.bodyLen === 'number' ? a.bodyLen : body.length; const hasH2 = typeof a.hasH2 === 'boolean' ? a.hasH2 : /^##\s/m.test(body);
   const kw = (a.tags && a.tags[0]) || '';
   const dup = all.some((o) => o.id !== a.id && o.seoTitle && o.seoTitle === a.seoTitle);
   const it = [];
@@ -172,8 +172,8 @@ function seoCheck(a, all) {
   add(15, !!a.image, 'صورة الغلاف', 'أضف صورة غلاف', false);
   add(10, !!a.image && L(a.imgCaption) > 0, 'وصف الصورة (alt)', !a.image ? 'لا توجد صورة' : 'أضف تعليقًا للصورة يُستخدم كنص بديل', true);
   add(10, !!kw && (a.title.includes(kw) || (a.seoTitle || '').includes(kw)), 'كلمة مفتاحية', !kw ? 'أضف وسمًا (أول وسم = الكلمة المفتاحية)' : `الكلمة «${kw}» غير موجودة في العنوان`, !!kw);
-  add(10, body.length >= 400, 'طول المحتوى', `المحتوى قصير (${body.length} حرف): الأفضل 400 فأكثر`, body.length >= 150);
-  add(5, /^##\s/m.test(body) || body.length < 400, 'عناوين فرعية', 'أضف عناوين فرعية (##) لتقسيم المقال', false);
+  add(10, bodyLen >= 400, 'طول المحتوى', `المحتوى قصير (${bodyLen} حرف): الأفضل 400 فأكثر`, bodyLen >= 150);
+  add(5, hasH2 || bodyLen < 400, 'عناوين فرعية', 'أضف عناوين فرعية (##) لتقسيم المقال', false);
   if (dup) add(0, false, 'تكرار', 'عنوان SEO مكرر في مقال آخر', true);
   const sc = Math.round(it.reduce((n, x) => n + (x.ok ? x.w : x.warn ? x.w / 2 : 0), 0));
   return { score: sc, items: it, t, ds };
