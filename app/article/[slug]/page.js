@@ -6,6 +6,8 @@ import { md, readMins, plain } from '@/lib/md';
 import { Card, CatTag, BrkBadge, Bds, dt, AdBanner } from '@/components/Parts';
 import { Share, ViewTracker, ImgInfo } from '@/components/Client';
 
+export const revalidate = 300;
+
 export async function generateMetadata({ params }) {
   const { slug } = await params; const a = await getArticleBySlug(decodeURIComponent(slug)); if (!a) return {};
   const img = a.image ? [a.image] : undefined;

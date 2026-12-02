@@ -1,5 +1,5 @@
 import { publishedArticles, getCats, siteUrl } from '@/lib/data';
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 export default async function sitemap() {
   const u = siteUrl(); const a = await publishedArticles(); const c = await getCats();
   const pages = ['about','privacy','terms','contact'].map((k) => ({ url: `${u}/p/${k}` }));

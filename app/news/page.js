@@ -1,6 +1,7 @@
 import { getSettings, getCats, publishedArticles } from '@/lib/data';
 import { Row, Pager } from '@/components/Parts';
 export const metadata = { title: 'آخر الأخبار' };
+export const revalidate = 60;
 export default async function News({ searchParams }) {
   const sp = await searchParams; const s = await getSettings(); const cats = await getCats();
   const all = await publishedArticles(); const per = s.postsPerPage || 12;

@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { getSettings, getCats, publishedArticles } from '@/lib/data';
 import { Card, Pager } from '@/components/Parts';
+export const revalidate = 60;
 export async function generateMetadata({ params }) { const { slug } = await params; const c = (await getCats()).find((x) => x.slug === decodeURIComponent(slug)); return { title: c?.name || 'قسم', description: c?.desc }; }
 export default async function Cat({ params, searchParams }) {
   const { slug } = await params; const sp = await searchParams;

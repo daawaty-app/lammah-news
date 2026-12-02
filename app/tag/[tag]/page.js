@@ -1,5 +1,6 @@
 import { getCats, publishedArticles } from '@/lib/data';
 import { Card } from '@/components/Parts';
+export const revalidate = 60;
 export default async function Tag({ params }) {
   const { tag } = await params; const t = decodeURIComponent(tag);
   const cats = await getCats(); const all = (await publishedArticles()).filter((a) => (a.tags || []).includes(t));
