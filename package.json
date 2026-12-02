@@ -1,1 +1,1 @@
-{"name":"lammah-news","version":"1.0.0","private":true,"scripts":{"dev":"next dev","build":"next build","start":"next start"},"dependencies":{"next":"^15.0.0","react":"^19.0.0","react-dom":"^19.0.0"}}
+{"name":"lammah-news","version":"1.0.0","private":true,"scripts":{"dev":"next dev","build":"next build","start":"next start"},"dependencies":{"@libsql/client":"^0.18.0","next":"^15.0.0","react":"^19.0.0","react-dom":"^19.0.0"}}
