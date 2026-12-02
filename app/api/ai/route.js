@@ -1,4 +1,4 @@
-import { getSettings, publishedArticles } from '@/lib/data';
+import { getSettings, allArticles, isLive } from '@/lib/data';
 import { plain } from '@/lib/md';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -43,7 +43,7 @@ export async function POST(req) {
   let b; try { b = await req.json(); } catch { return Response.json({ ok: false, error: 'خطأ' }, { status: 400 }); }
   const msgs = (b.messages || []).slice(-8).map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 1200) })).filter((m) => m.content);
   const last = [...msgs].reverse().find((m) => m.role === 'user'); if (!last) return Response.json({ ok: false, error: 'اكتب سؤالك' });
-  const arts = await publishedArticles(); const prevU = msgs.filter((m) => m.role === 'user').slice(-2, -1)[0]; const rel = pick(arts, last.content, last.content.length < 25 ? prevU?.content : '');
+  const arts = (await allArticles()).filter(isLive); const prevU = msgs.filter((m) => m.role === 'user').slice(-2, -1)[0]; const rel = pick(arts, last.content, last.content.length < 25 ? prevU?.content : '');
   const ctx = rel.map((a, i) => `[${i + 1}] ${a.title}${a.publishedAt ? ' (' + new Date(a.publishedAt).toLocaleDateString('ar-EG', { timeZone: 'Africa/Cairo' }) + ')' : ''}\n${a.excerpt}\n${plain(a.body).slice(0, 1400)}`).join('\n\n');
   const system = `أنت "${s.aiName || 'مساعد لماح'}"، مساعد موقع ${s.name} للأخبار والمعلومات والثقافة. اتكلم بالعربية بلهجة مصرية مبسطة ومهذبة، وخلي الإجابة قصيرة وواضحة. لو السؤال عن خبر أو معلومة موجودة في مقالات الموقع اعتمد عليها أولًا وقل «بحسب مقال لماح» وانسب الاتهامات لمصدرها. لو السؤال عام ومش في المقالات جاوب باختصار من معرفتك العامة ونبّه إنه مش من مقالات الموقع، ولا تذكر أحداثًا حديثة من عندك. اعتبر الردود السابقة في المحادثة سياقًا للسؤال الأخير. لو مش متأكد قول إنك مش متأكد ولا تخترع أخبار أو أرقام أو تواريخ. ${s.aiSystem || ''}\n\nمقالات من الموقع ممكن تفيد:\n${ctx || '(لا توجد مقالات مطابقة)'}`;
   let text = null;
@@ -55,7 +55,7 @@ export async function POST(req) {
 }
 
 export async function GET() {
-  const arts = await publishedArticles(); const cut = (t) => (() => { const x = t.replace(/^عاجل:\s*/, ''); const f = x.split(/[:،]/)[0].trim(); return (f.length >= 12 ? f : x).slice(0, 40); })();
+  const arts = (await allArticles()).filter(isLive); const cut = (t) => (() => { const x = t.replace(/^عاجل:\s*/, ''); const f = x.split(/[:،]/)[0].trim(); return (f.length >= 12 ? f : x).slice(0, 40); })();
   const chips = ['آخر الأخبار', ...arts.slice(0, 6).filter((a) => a.title.length > 12).slice(0, 3).map((a) => 'إيه حكاية: ' + cut(a.title))];
   return Response.json({ chips });
 }
