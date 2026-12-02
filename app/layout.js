@@ -5,7 +5,6 @@ import { getSettings, getCats, publishedArticles, siteUrl, fmtDate } from '@/lib
 import { Fx, MainNav, Weather, SearchForm, ThemeToggle, AiChat } from '@/components/Client';
 import Analytics from '@/components/Analytics';
 
-export const dynamic = 'force-dynamic';
 
 export async function generateMetadata() {
   const s = await getSettings();
