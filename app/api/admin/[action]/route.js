@@ -173,7 +173,8 @@ export async function POST(req, { params }) {
       for (const m of x.media || []) if (m && m.id) await hset('lm:media', m.id, JSON.stringify(m));
       for (const e of x.subs || []) { if (e && e.id) await hset('lm:subs', e.id, JSON.stringify(e)); }
       if (x.settings) await D.saveSettings(x.settings); if (x.cats) await D.saveCats(x.cats); if (x.authors) await D.saveAuthors(x.authors); if (x.pages) await D.savePages(x.pages);
-      for (const a of x.articles || []) await D.saveArticle(a);
+      for (const a of x.articles || []) await D.saveArticle(a, { skipPing: true, skipPurge: true });
+      if ((x.articles || []).length) await D.purgePagesNow();
       await set('lm:seeded', '1'); return ok();
     }
     case 'img.restore': {
