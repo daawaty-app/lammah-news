@@ -238,18 +238,24 @@ function Articles({ d, load, say, setEdit }) {
 
 const stripH = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/\s+/g, ' ').trim();
 async function jget(u) { const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
-async function englishNames(q) {
-  if (!/[\u0600-\u06FF]/.test(q)) return [];
-  const out = [];
+async function entityInfo(q) {
+  const ar = /[\u0600-\u06FF]/.test(q); const out = { names: [], cats: [] };
+  if (ar) {
+    try {
+      const j = await jget('https://ar.wikipedia.org/w/api.php?action=query&prop=langlinks&lllang=en&redirects=1&format=json&origin=*&titles=' + encodeURIComponent(q));
+      Object.values(j.query.pages).forEach((p) => p.langlinks && p.langlinks[0] && out.names.push(p.langlinks[0]['*']));
+    } catch (e) {}
+  }
   try {
-    const j = await jget('https://ar.wikipedia.org/w/api.php?action=query&prop=langlinks&lllang=en&redirects=1&format=json&origin=*&titles=' + encodeURIComponent(q));
-    Object.values(j.query.pages).forEach((p) => p.langlinks && p.langlinks[0] && out.push(p.langlinks[0]['*']));
+    const j = await jget('https://www.wikidata.org/w/api.php?action=wbsearchentities&uselang=en&limit=3&format=json&origin=*&language=' + (ar ? 'ar' : 'en') + '&search=' + encodeURIComponent(q));
+    const hits = j.search || [];
+    if (ar) hits.forEach((x) => x.label && out.names.push(x.label));
+    if (hits[0]) {
+      const c = await jget('https://www.wikidata.org/w/api.php?action=wbgetclaims&property=P373&format=json&origin=*&entity=' + hits[0].id);
+      ((c.claims && c.claims.P373) || []).forEach((x) => x.mainsnak.datavalue && out.cats.push(x.mainsnak.datavalue.value));
+    }
   } catch (e) {}
-  try {
-    const j = await jget('https://www.wikidata.org/w/api.php?action=wbsearchentities&language=ar&uselang=en&limit=3&format=json&origin=*&search=' + encodeURIComponent(q));
-    (j.search || []).forEach((x) => x.label && out.push(x.label));
-  } catch (e) {}
-  return [...new Set(out)].slice(0, 3);
+  out.names = [...new Set(out.names)].slice(0, 2); out.cats = [...new Set(out.cats)].slice(0, 2); return out;
 }
 async function commonsCat(n) {
   try {
@@ -297,11 +303,12 @@ function FreeImgSearch({ onPick, onClose, say }) {
   async function go(e) {
     e && e.preventDefault(); const t = q.trim(); if (!t) return; setBusy(true); setNote(''); setItems([]);
     try {
-      const en = await englishNames(t); const names = [t, ...en];
-      const leads = (await Promise.all(names.flatMap((n) => [wikiLead(n, /[\u0600-\u06FF]/.test(n) ? 'ar' : 'en')]))).flat();
-      const [lead, ...cs] = await Promise.all([commonsTitles([...new Set(leads)]), ...names.map(commonsSearch), ...names.map(commonsCat)]);
+      const info = await entityInfo(t); const en = info.names; const names = [...en, t];
+      const leads = (await Promise.all(names.map((n) => wikiLead(n, /[\u0600-\u06FF]/.test(n) ? 'ar' : 'en')))).flat();
+      const cats = [...new Set([...info.cats, ...en])];
+      const [lead, ...rest] = await Promise.all([commonsTitles([...new Set(leads)]), ...cats.map(commonsCat), ...names.map(commonsSearch)]);
       const ov = await openverse(en[0] || t).catch(() => []);
-      const seen = new Set(); const all = [...lead, ...cs.flat(), ...ov].filter((x) => x.thumb && !seen.has(x.id) && seen.add(x.id));
+      const seen = new Set(); const all = [...lead, ...rest.flat(), ...ov].filter((x) => x.thumb && !seen.has(x.id) && seen.add(x.id));
       setItems(all); if (!all.length) setNote('لا توجد نتائج. جرّب اسمًا آخر أو بالإنجليزية.');
     } catch (err) { setNote('تعذر البحث الآن: ' + err.message); }
     setBusy(false);
