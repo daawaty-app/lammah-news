@@ -15,7 +15,7 @@ export const imgOf = (a) => a.image || '';
 export function Thumb({ a, cls = 'thumb', w = 640 }) {
   return (
     <span className={cls} style={{ display: 'block' }}>
-      {a.image ? <img src={a.image.startsWith('/api/img/') ? `/_next/image?url=${encodeURIComponent(a.image)}&w=${w}&q=72` : a.image} alt={a.title} /> : <span className="ph" style={{ height: '100%', aspectRatio: 'auto' }}><img className="lg" src="/logo.png" alt="" /></span>}
+      {a.image ? <img src={a.image} loading="lazy" decoding="async" alt={a.title} /> : <span className="ph" style={{ height: '100%', aspectRatio: 'auto' }}><img className="lg" src="/logo.png" alt="" /></span>}
     </span>
   );
 }
