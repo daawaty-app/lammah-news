@@ -1,3 +1,4 @@
+import ReadTools from '../../../components/ReadTools';
 import { isBrk } from '@/lib/brk';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -33,6 +34,7 @@ export default async function Article({ params }) {
       {au && <Link href={`/author/${au.slug}`} style={{ fontWeight: 800, color: 'var(--text)' }}>{au.name}</Link>}
       <span>{fmtDT(a.publishedAt)}</span><span>قراءة {readMins(a.body).toLocaleString('ar-EG')} دقائق</span><span>{a.views.toLocaleString('ar-EG')} مشاهدة</span>
     </div>
+    <ReadTools />
     {a.image && <div className="hero-img"><img src={a.image} alt={a.title} />{(a.imgAuthor || a.imgLic) && !/^(cc0|public domain)/i.test(a.imgLic || '') && <ImgInfo title={a.imgTitle} url={a.imgUrl} author={a.imgAuthor} lic={a.imgLic} />}{a.imgCaption && <div className="img-cr">{a.imgCaption}</div>}</div>}
     {a.image && (a.imgAuthor || a.imgLic) && <div className="pr-only pr-cr">الصورة: {[a.imgTitle, a.imgAuthor, a.imgLic].filter(Boolean).join(' - ')}</div>}
     <div className="body" dangerouslySetInnerHTML={{ __html: md(a.body) }} />
