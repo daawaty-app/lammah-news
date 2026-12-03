@@ -281,7 +281,8 @@ function Editor({ d, load, say, edit, setEdit }) {
     if (!j.ok) return say(j.error); await load(); say('تم الحفظ'); if (!a.id) setA({ ...art, id: j.id, slug: j.slug }); else setA({ ...art, slug: j.slug });
   }
   async function del() { if (!confirm('نقل المقال إلى سلة المهملات؟ (تقدر ترجعه)')) return; const j = await api('article.delete', { id: a.id }); await load(); setEdit(null); say('اتنقل لسلة المهملات', j.trashed); }
-  return (<div className="ed">
+  return (<><div className="edbar"><button className="b pri" disabled={busy} onClick={() => save(a.status === 'draft' ? 'published' : a.status)}>{a.status === 'draft' ? 'نشر' : 'حفظ'}</button><button className="b" disabled={busy} onClick={() => save('draft')}>حفظ كمسودة</button>{a.id && a.status === 'published' && <a className="lk" href={`/article/${a.slug}`} target="_blank">عرض المقال ↗</a>}{a.id && <button className="b dg" onClick={del}>حذف</button>}<span className="sp" /><button className="b bg" onClick={() => setEdit(null)}>رجوع للقائمة</button></div>
+  <div className="ed">
     <div className="edm">
       <input className="ti" placeholder="عنوان المقال" value={a.title} onChange={(e) => S('title', e.target.value)} />
       <textarea className="ex" rows={2} placeholder="ملخص قصير يظهر تحت العنوان وفي المشاركة" value={a.excerpt} onChange={(e) => S('excerpt', e.target.value)} />
@@ -310,18 +311,13 @@ function Editor({ d, load, say, edit, setEdit }) {
         {a.featured && <label>مدة التثبيت (ساعات)<input type="number" min="0.25" step="0.25" value={a.pinHours || 2} onChange={(e) => S('pinHours', e.target.value)} /></label>}
         <label className="ck"><input type="checkbox" checked={!!a.breaking} onChange={(e) => S('breaking', e.target.checked)} />خبر عاجل (الشريط العلوي)</label>
         {a.breaking && <label>مدة العاجل (ساعات، ينتهي تلقائيًا)<input type="number" min="0.25" max="168" step="0.25" value={a.brkHours || 12} onChange={(e) => S('brkHours', e.target.value)} /></label>}
-        <div className="fl"><button className="b pri" disabled={busy} onClick={() => save(a.status === 'draft' ? 'published' : a.status)}>{a.status === 'draft' ? 'نشر' : 'حفظ'}</button>
-          <button className="b" disabled={busy} onClick={() => save('draft')}>حفظ كمسودة</button></div>
-        {a.id && a.status === 'published' && <a className="lk" href={`/article/${a.slug}`} target="_blank">عرض المقال ↗</a>}
-        {a.id && <button className="b dg" onClick={del}>حذف</button>}
-        <button className="b bg" onClick={() => setEdit(null)}>رجوع للقائمة</button>
       </div>
       <div className="bx"><h4>التصنيف</h4>
         <label>القسم<select value={a.category} onChange={(e) => S('category', e.target.value)}>{d.cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
         <label>الكاتب<select value={a.author} onChange={(e) => S('author', e.target.value)}>{d.authors.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
         <label>الوسوم (بفاصلة)<input value={(a.tags || []).join('، ')} onChange={(e) => S('tags', e.target.value.split(/[,،]/).map((x) => x.trim()).filter(Boolean))} /></label></div>
       <div className="bx"><h4>الصورة الرئيسية</h4><ImagePicker d={d} load={load} say={say} value={a.image} onChange={(v) => S('image', v)} /><label>وصف الصورة (يظهر تحتها)<input value={a.imgCaption || ''} onChange={(e) => S('imgCaption', e.target.value)} /></label><label>ملاحظة الصورة (ⓘ)<input value={a.imgNote || ''} onChange={(e) => S('imgNote', e.target.value)} /></label><label>المصوّر<input value={a.imgAuthor || ''} onChange={(e) => S('imgAuthor', e.target.value)} /></label><label>الترخيص<input value={a.imgLic || ''} onChange={(e) => S('imgLic', e.target.value)} /></label><label>عنوان الملف<input value={a.imgTitle || ''} onChange={(e) => S('imgTitle', e.target.value)} /></label><label>رابط الصورة الأصلي<input dir="ltr" value={a.imgUrl || ''} onChange={(e) => S('imgUrl', e.target.value)} /></label></div><div className="bx"><h4>المصدر</h4><label>اسم المصدر<input value={a.srcName || ''} onChange={(e) => S('srcName', e.target.value)} /></label><label>رابط المصدر<input dir="ltr" value={a.srcUrl || ''} onChange={(e) => S('srcUrl', e.target.value)} /></label></div>
-    </div></div>);
+    </div></div></>);
 }
 
 function Cats({ d, load, say }) {
@@ -560,7 +556,7 @@ const CSS = `
 .tbl{width:100%;background:#fff;border-collapse:collapse}.tbl th,.tbl td{padding:10px;text-align:right;border-bottom:1px solid #eef0ea;font-size:14px}.tbl th{background:#0b0d0a;color:#fff}
 .tg{font-style:normal;background:#eef0ea;font-size:11px;padding:1px 7px;margin-inline-start:6px;font-weight:800}.tg.g{background:#c4f019}.tg.r{background:#d9202c;color:#fff}
 .rowf{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.rowf input{flex:1;min-width:120px;width:auto}
-.ed{display:grid;grid-template-columns:1fr 300px;gap:16px}.ti{font-size:22px!important;font-weight:900;padding:12px!important}.ex{margin-top:8px}.bd{font-size:16px!important;line-height:1.9;margin-top:0}
+.edbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid #e3e6dc;border-radius:12px;padding:8px 12px;margin-bottom:12px}.edbar .sp{flex:1}.ed{display:grid;grid-template-columns:1fr 300px;gap:16px}.ti{font-size:22px!important;font-weight:900;padding:12px!important}.ex{margin-top:8px}.bd{font-size:16px!important;line-height:1.9;margin-top:0}
 .tool{display:flex;gap:4px;flex-wrap:wrap;background:#fff;border:1.5px solid #cfd3c8;border-bottom:0;padding:6px;margin-top:8px}.tool button{background:#eef0ea;border:0;padding:5px 11px;font-family:inherit;font-weight:700;cursor:pointer}.tool button.on,.tool button:hover{background:#c4f019}
 .pvb{background:#fff;padding:20px;min-height:400px;font-size:17px}.pv{max-width:100%;max-height:160px;margin-bottom:8px}
 .mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px;margin-top:8px;max-height:240px;overflow:auto}.mg img{width:100%;height:70px;object-fit:cover;cursor:pointer}
