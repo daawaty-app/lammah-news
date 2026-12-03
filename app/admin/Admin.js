@@ -236,16 +236,89 @@ function Articles({ d, load, say, setEdit }) {
   </>);
 }
 
+const stripH = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/\s+/g, ' ').trim();
+async function jget(u) { const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
+async function englishNames(q) {
+  if (!/[\u0600-\u06FF]/.test(q)) return [];
+  try {
+    const j = await jget('https://ar.wikipedia.org/w/api.php?action=query&prop=langlinks&lllang=en&redirects=1&format=json&origin=*&titles=' + encodeURIComponent(q));
+    return Object.values(j.query.pages).map((p) => p.langlinks && p.langlinks[0] && p.langlinks[0]['*']).filter(Boolean);
+  } catch (e) { return []; }
+}
+async function wikiLead(q, lang) {
+  try {
+    const j = await jget(`https://${lang}.wikipedia.org/w/api.php?action=query&prop=pageimages&piprop=name&redirects=1&format=json&origin=*&titles=` + encodeURIComponent(q));
+    return Object.values(j.query.pages).map((p) => p.pageimage).filter(Boolean).map((n) => 'File:' + n);
+  } catch (e) { return []; }
+}
+function cm(p) {
+  const ii = p.imageinfo && p.imageinfo[0]; if (!ii) return null; const m = ii.extmetadata || {};
+  if (!/^image\/(jpeg|png|webp)/.test(ii.mime || '')) return null;
+  return { src: 'commons', id: p.title, title: stripH(p.title.replace(/^File:/, '').replace(/\.\w+$/, '')), thumb: ii.thumburl, w: ii.width, h: ii.height, author: stripH(m.Artist && m.Artist.value) || 'Wikimedia Commons', lic: stripH(m.LicenseShortName && m.LicenseShortName.value) || '', page: ii.descriptionshorturl || ('https://commons.wikimedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_'))), from: 'Wikimedia Commons' };
+}
+const CIP = 'imageinfo&iiprop=url|size|mime|extmetadata&iiextmetadatafilter=Artist|LicenseShortName&iiurlwidth=360';
+async function commonsSearch(q) {
+  const j = await jget('https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=24&format=json&origin=*&prop=' + CIP + '&gsrsearch=' + encodeURIComponent(q));
+  return Object.values((j.query && j.query.pages) || {}).sort((a, b) => (a.index || 0) - (b.index || 0)).map(cm).filter(Boolean);
+}
+async function commonsTitles(titles) {
+  if (!titles.length) return [];
+  const j = await jget('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=' + CIP + '&titles=' + encodeURIComponent(titles.join('|')));
+  return Object.values((j.query && j.query.pages) || {}).map(cm).filter(Boolean);
+}
+async function openverse(q) {
+  const j = await jget('https://api.openverse.org/v1/images/?page_size=20&license=cc0,pdm,by,by-sa&q=' + encodeURIComponent(q));
+  return (j.results || []).filter((r) => r.source !== 'wikimedia').map((r) => ({ src: 'openverse', id: r.id, title: stripH(r.title) || q, thumb: r.thumbnail, full: r.url, author: stripH(r.creator) || (r.source || 'Openverse'), lic: ('CC ' + String(r.license || '').toUpperCase() + ' ' + (r.license_version || '')).trim(), page: r.foreign_landing_url || r.url, from: r.source || 'Openverse' }));
+}
+async function fullFile(it) {
+  let urls = [];
+  if (it.src === 'commons') {
+    const j = await jget('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url&iiurlwidth=1600&titles=' + encodeURIComponent(it.id));
+    const ii = Object.values(j.query.pages)[0].imageinfo[0]; urls = [ii.thumburl || ii.url];
+  } else urls = [it.full, it.thumb].filter(Boolean);
+  for (const u of urls) { try { const r = await fetch(u); if (!r.ok) continue; const b = await r.blob(); if (b.type.startsWith('image/')) return new File([b], (it.title || 'image').slice(0, 60) + '.jpg', { type: b.type }); } catch (e) {} }
+  throw new Error('تعذر تنزيل الصورة، جرّب صورة أخرى');
+}
+const FIS = () => typeof window !== 'undefined' && window.localStorage.getItem('fis') === '1';
+function FreeImgSearch({ onPick, onClose, say }) {
+  const [q, setQ] = useState(''); const [items, setItems] = useState([]); const [busy, setBusy] = useState(false); const [note, setNote] = useState(''); const [pick, setPick] = useState('');
+  async function go(e) {
+    e && e.preventDefault(); const t = q.trim(); if (!t) return; setBusy(true); setNote(''); setItems([]);
+    try {
+      const en = await englishNames(t); const names = [t, ...en];
+      const leads = (await Promise.all(names.flatMap((n) => [wikiLead(n, /[\u0600-\u06FF]/.test(n) ? 'ar' : 'en')]))).flat();
+      const [lead, ...cs] = await Promise.all([commonsTitles([...new Set(leads)]), ...names.map(commonsSearch)]);
+      const ov = await openverse(en[0] || t).catch(() => []);
+      const seen = new Set(); const all = [...lead, ...cs.flat(), ...ov].filter((x) => x.thumb && !seen.has(x.id) && seen.add(x.id));
+      setItems(all); if (!all.length) setNote('لا توجد نتائج. جرّب اسمًا آخر أو بالإنجليزية.');
+    } catch (err) { setNote('تعذر البحث الآن: ' + err.message); }
+    setBusy(false);
+  }
+  async function choose(it) {
+    setPick(it.id);
+    try { const f = await fullFile(it); const data = await shrink(f); const j = await api('media.upload', { data, name: it.title }); if (!j.ok) throw new Error(j.error); await onPick(it, j.media.url); onClose(); }
+    catch (err) { say(err.message); setPick(''); }
+  }
+  return (<div className="fis" onClick={onClose}><div className="fisb" onClick={(e) => e.stopPropagation()}>
+    <div className="fish"><b>بحث صور مجانية</b><button type="button" className="b" onClick={onClose}>إغلاق</button></div>
+    <form className="fisf" onSubmit={go}><input autoFocus placeholder="اكتب اسم الشخص أو الشيء، بالعربي أو الإنجليزي" value={q} onChange={(e) => setQ(e.target.value)} /><button className="b pr" disabled={busy}>{busy ? '...' : 'بحث'}</button></form>
+    <p className="mt fisn">المصادر: ويكيميديا كومنز وOpenverse. الكريديت والترخيص يتعبّوا تلقائيًا.</p>
+    {note && <p className="mt">{note}</p>}
+    <div className="fisg">{items.map((it) => <button type="button" key={it.src + it.id} className={'fisc' + (pick === it.id ? ' ld' : '')} onClick={() => !pick && choose(it)} title={it.title}><img src={it.thumb} alt="" loading="lazy" /><span>{it.lic || it.from}</span></button>)}</div>
+  </div></div>);
+}
+
 function ImagePicker({ d, load, value, onChange, say }) {
-  const [open, setOpen] = useState(false); const ref = useRef();
+  const [open, setOpen] = useState(false); const [fs, setFs] = useState(false); const ref = useRef();
   async function up(f) {
     if (!f) return; try { const data = await shrink(f); const j = await api('media.upload', { data, name: f.name }); if (j.ok) { await load(); onChange(j.media.url); setOpen(false); } else say(j.error); } catch (e) { say(e.message); }
   }
   return (<div>
     {value && <img src={value} alt="" className="pv" />}
-    <div className="fl"><button type="button" className="b" onClick={() => ref.current.click()}>رفع صورة</button><button type="button" className="b" onClick={() => setOpen(!open)}>من المكتبة</button>{value && <button type="button" className="b dg" onClick={() => onChange('')}>إزالة</button>}
+    <div className="fl"><button type="button" className="b" onClick={() => ref.current.click()}>رفع صورة</button><button type="button" className="b" onClick={() => setOpen(!open)}>من المكتبة</button>{FIS() && <button type="button" className="b" onClick={() => setFs(true)}>بحث صور مجانية</button>}{value && <button type="button" className="b dg" onClick={() => onChange('')}>إزالة</button>}
       <input hidden type="file" accept="image/*" ref={ref} onChange={(e) => { up(e.target.files[0]); e.target.value = ''; }} /></div>
     <input placeholder="أو الصق رابط صورة" value={value || ''} onChange={(e) => onChange(e.target.value)} />
+    {fs && <FreeImgSearch say={say} onClose={() => setFs(false)} onPick={async (it, url) => { await load(); onChange(url, it); }} />}
     {open && <div className="mg">{d.media.map((m) => <img key={m.id} src={m.url} alt="" onClick={() => { onChange(m.url); setOpen(false); }} />)}{!d.media.length && <p className="mt">المكتبة فاضية.</p>}</div>}
   </div>);
 }
@@ -261,7 +334,7 @@ function TagsInput({ value, onChange }) {
 
 function Editor({ d, load, say, edit, setEdit }) {
   const blank = { title: '', slug: '', excerpt: '', body: '', category: d.cats[0]?.id || 'news', author: d.authors[0]?.id || 'lammah', tags: [], image: '', status: 'draft', featured: false, breaking: false, seoTitle: '', seoDesc: '', publishedAt: 0 };
-  const [a, setA] = useState(edit.id ? null : blank); const [prev, setPrev] = useState(false); const [busy, setBusy] = useState(false); const [undo, setUndo] = useState(null); const ta = useRef(); const fileRef = useRef();
+  const [a, setA] = useState(edit.id ? null : blank); const [prev, setPrev] = useState(false); const [busy, setBusy] = useState(false); const [undo, setUndo] = useState(null); const ta = useRef(); const fileRef = useRef(); const [bfs, setBfs] = useState(false);
   useEffect(() => { if (edit.id) api('article.get', { id: edit.id }).then((j) => j.ok && setA(j.article)); }, [edit.id]);
   const auto = useRef({ mine: false, busy: false, snap: '' });
   useEffect(() => {
@@ -300,11 +373,12 @@ function Editor({ d, load, say, edit, setEdit }) {
         <button type="button" onClick={() => wrap('**')}><b>B</b></button><button type="button" onClick={() => wrap('*')}><i>I</i></button>
         <button type="button" onClick={() => line('> ')}>اقتباس</button><button type="button" onClick={() => line('- ')}>قائمة</button>
         <button type="button" onClick={() => wrap('[', '](https://)', 'النص')}>رابط</button>
-        <button type="button" onClick={() => fileRef.current.click()}>صورة</button>
+        <button type="button" onClick={() => fileRef.current.click()}>صورة</button>{FIS() && <button type="button" onClick={() => setBfs(true)}>بحث صور</button>}
         <button type="button" onClick={() => { const v = prompt('رابط يوتيوب'); const m = v && v.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{6,20})/); if (m) wrap('\n@[youtube](' + m[1] + ')\n', '', ''); }}>فيديو</button>
         <button type="button" onClick={() => { const r = formatChecked(a.body || ''); if (!r.same) return say('تم الإلغاء: التنسيق كان سيغيّر النص'); setUndo(a.body); S('body', r.text); say('تم التنسيق والنص كما هو بدون أي تغيير ✓'); }}>تنسيق المقال</button>{undo !== null && <button type="button" onClick={() => { S('body', undo); setUndo(null); }}>تراجع</button>}<button type="button" className={prev ? 'on' : ''} onClick={() => setPrev(!prev)}>{prev ? 'تحرير' : 'معاينة'}</button>
         <input hidden type="file" accept="image/*" ref={fileRef} onChange={(e) => { insImg(e.target.files[0]); e.target.value = ''; }} />
       </div>
+      {bfs && <FreeImgSearch say={say} onClose={() => setBfs(false)} onPick={async (it, url) => { await load(); const t = ta.current; const st = t ? t.selectionStart : a.body.length; S('body', a.body.slice(0, st) + `\n\n![${it.title.replace(/[\[\]]/g, '')}](${url})\n*الصورة: ${it.author.replace(/\*/g, '')} (${it.lic}) عبر ${it.from}*\n\n` + a.body.slice(st)); }} />}
       {prev ? <div className="body pvb" dangerouslySetInnerHTML={{ __html: md(a.body) }} /> : <textarea ref={ta} className="bd" rows={22} placeholder="اكتب المقال هنا..." value={a.body} onChange={(e) => S('body', e.target.value)} />}
       {(() => { const w = (a.body || '').trim().split(/\s+/).filter(Boolean).length; const tl = (a.title || '').length; const el = (a.excerpt || '').length; return <div className="edst"><span className={w >= 400 ? 'ok' : ''}>{w} كلمة</span><span>≈ {Math.max(1, Math.round(w / 200))} د قراءة</span><span className={tl > 0 && tl <= 70 ? 'ok' : ''}>العنوان {tl}</span><span className={el >= 80 && el <= 200 ? 'ok' : ''}>الملخص {el}</span></div>; })()}
       <details><summary>إعدادات SEO</summary>
@@ -325,7 +399,7 @@ function Editor({ d, load, say, edit, setEdit }) {
         <label>القسم<select value={a.category} onChange={(e) => S('category', e.target.value)}>{d.cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
         <label>الكاتب<select value={a.author} onChange={(e) => S('author', e.target.value)}>{d.authors.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
         <div><b style={{ fontSize: 13 }}>الوسوم</b><TagsInput value={a.tags || []} onChange={(v) => S('tags', v)} /></div></div>
-      <div className="bx"><h4>الصورة الرئيسية</h4><ImagePicker d={d} load={load} say={say} value={a.image} onChange={(v) => S('image', v)} /><label>وصف الصورة (يظهر تحتها)<input value={a.imgCaption || ''} onChange={(e) => S('imgCaption', e.target.value)} /></label><label>ملاحظة الصورة (ⓘ)<input value={a.imgNote || ''} onChange={(e) => S('imgNote', e.target.value)} /></label><label>المصوّر<input value={a.imgAuthor || ''} onChange={(e) => S('imgAuthor', e.target.value)} /></label><label>الترخيص<input value={a.imgLic || ''} onChange={(e) => S('imgLic', e.target.value)} /></label><label>عنوان الملف<input value={a.imgTitle || ''} onChange={(e) => S('imgTitle', e.target.value)} /></label><label>رابط الصورة الأصلي<input dir="ltr" value={a.imgUrl || ''} onChange={(e) => S('imgUrl', e.target.value)} /></label></div><div className="bx"><h4>المصدر</h4><label>اسم المصدر<input value={a.srcName || ''} onChange={(e) => S('srcName', e.target.value)} /></label><label>رابط المصدر<input dir="ltr" value={a.srcUrl || ''} onChange={(e) => S('srcUrl', e.target.value)} /></label></div>
+      <div className="bx"><h4>الصورة الرئيسية</h4><ImagePicker d={d} load={load} say={say} value={a.image} onChange={(v, it) => setA((x) => ({ ...x, image: v, ...(it ? { imgAuthor: it.author, imgLic: it.lic, imgTitle: it.title, imgUrl: it.page } : {}) }))} /><label>وصف الصورة (يظهر تحتها)<input value={a.imgCaption || ''} onChange={(e) => S('imgCaption', e.target.value)} /></label><label>ملاحظة الصورة (ⓘ)<input value={a.imgNote || ''} onChange={(e) => S('imgNote', e.target.value)} /></label><label>المصوّر<input value={a.imgAuthor || ''} onChange={(e) => S('imgAuthor', e.target.value)} /></label><label>الترخيص<input value={a.imgLic || ''} onChange={(e) => S('imgLic', e.target.value)} /></label><label>عنوان الملف<input value={a.imgTitle || ''} onChange={(e) => S('imgTitle', e.target.value)} /></label><label>رابط الصورة الأصلي<input dir="ltr" value={a.imgUrl || ''} onChange={(e) => S('imgUrl', e.target.value)} /></label></div><div className="bx"><h4>المصدر</h4><label>اسم المصدر<input value={a.srcName || ''} onChange={(e) => S('srcName', e.target.value)} /></label><label>رابط المصدر<input dir="ltr" value={a.srcUrl || ''} onChange={(e) => S('srcUrl', e.target.value)} /></label></div>
     </div></div></>);
 }
 
@@ -568,6 +642,7 @@ const CSS = `
 .tgs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid #d9dccf;border-radius:10px;padding:6px;background:#fff;cursor:text}.tgs input{flex:1;min-width:90px;border:0!important;outline:0;padding:6px!important;background:transparent;box-shadow:none!important}.tg{display:inline-flex;align-items:center;gap:6px;background:#eef6c9;color:#2b3a00;border-radius:99px;padding:4px 6px 4px 10px;font-size:13px;font-weight:700}.tg button{border:0;background:#0b0d0a;color:#C4F019;width:18px;height:18px;border-radius:99px;line-height:1;cursor:pointer;font-size:13px;padding:0}
 .edbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid #e3e6dc;border-radius:12px;padding:8px 12px;margin-bottom:12px}.edbar .sp{flex:1}.ed{display:grid;grid-template-columns:1fr 300px;gap:16px}.ti{font-size:22px!important;font-weight:900;padding:12px!important}.ex{margin-top:8px}.bd{font-size:16px!important;line-height:1.9;margin-top:0}
 .tool{display:flex;gap:4px;flex-wrap:wrap;background:#fff;border:1.5px solid #cfd3c8;border-bottom:0;padding:6px;margin-top:8px}.tool button{background:#eef0ea;border:0;padding:5px 11px;font-family:inherit;font-weight:700;cursor:pointer}.tool button.on,.tool button:hover{background:#c4f019}
+.fis{position:fixed;inset:0;background:rgba(5,6,5,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px}.fisb{background:#fff;border-radius:14px;width:min(860px,100%);max-height:88vh;display:flex;flex-direction:column;padding:14px;gap:8px}.fish{display:flex;justify-content:space-between;align-items:center}.fisf{display:flex;gap:8px}.fisf input{flex:1;min-width:0}.fisn{margin:0}.fisg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;overflow:auto;min-height:120px}.fisc{position:relative;padding:0;border:1px solid #e3e6dc;border-radius:10px;overflow:hidden;background:#eef0e8;cursor:pointer;height:104px}.fisc img{width:100%;height:100%;object-fit:cover;display:block}.fisc span{position:absolute;inset:auto 0 0 0;background:rgba(5,6,5,.72);color:#fff;font-size:11px;padding:2px 6px;direction:ltr;text-align:left}.fisc.ld{opacity:.5}.fisc:hover{outline:2px solid #C4F019}
 .pvb{background:#fff;padding:20px;min-height:400px;font-size:17px}.pv{max-width:100%;max-height:160px;margin-bottom:8px}
 .mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px;margin-top:8px;max-height:240px;overflow:auto}.mg img{width:100%;height:70px;object-fit:cover;cursor:pointer}
 .mg.big{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));max-height:none;gap:12px}.mg.big>div{background:#fff;padding:8px;display:grid;gap:6px}.mg.big img{height:120px;cursor:default}
