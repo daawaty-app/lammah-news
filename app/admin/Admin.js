@@ -250,6 +250,15 @@ function ImagePicker({ d, load, value, onChange, say }) {
   </div>);
 }
 
+function TagsInput({ value, onChange }) {
+  const [t, setT] = useState('');
+  const add = (raw) => { const parts = String(raw).split(/[,،\n]/).map((x) => x.trim()).filter(Boolean); if (!parts.length) return; const out = [...value]; parts.forEach((p) => { if (!out.includes(p)) out.push(p); }); onChange(out); };
+  return (<div className="tgs" onClick={(e) => e.currentTarget.querySelector('input').focus()}>
+    {value.map((x, i) => (<span className="tg" key={x + i}>{x}<button type="button" aria-label="حذف" onClick={() => onChange(value.filter((_, j) => j !== i))}>×</button></span>))}
+    <input value={t} placeholder={value.length ? '' : 'اكتب وسم واضغط Enter أو فاصلة'} onChange={(e) => { const v = e.target.value; if (/[,،]/.test(v)) { add(v); setT(''); } else setT(v); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(t); setT(''); } else if (e.key === 'Backspace' && !t && value.length) onChange(value.slice(0, -1)); }} onBlur={() => { if (t.trim()) { add(t); setT(''); } }} />
+  </div>);
+}
+
 function Editor({ d, load, say, edit, setEdit }) {
   const blank = { title: '', slug: '', excerpt: '', body: '', category: d.cats[0]?.id || 'news', author: d.authors[0]?.id || 'lammah', tags: [], image: '', status: 'draft', featured: false, breaking: false, seoTitle: '', seoDesc: '', publishedAt: 0 };
   const [a, setA] = useState(edit.id ? null : blank); const [prev, setPrev] = useState(false); const [busy, setBusy] = useState(false); const [undo, setUndo] = useState(null); const ta = useRef(); const fileRef = useRef();
@@ -315,7 +324,7 @@ function Editor({ d, load, say, edit, setEdit }) {
       <div className="bx"><h4>التصنيف</h4>
         <label>القسم<select value={a.category} onChange={(e) => S('category', e.target.value)}>{d.cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
         <label>الكاتب<select value={a.author} onChange={(e) => S('author', e.target.value)}>{d.authors.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-        <label>الوسوم (بفاصلة)<input value={(a.tags || []).join('، ')} onChange={(e) => S('tags', e.target.value.split(/[,،]/).map((x) => x.trim()).filter(Boolean))} /></label></div>
+        <div><b style={{ fontSize: 13 }}>الوسوم</b><TagsInput value={a.tags || []} onChange={(v) => S('tags', v)} /></div></div>
       <div className="bx"><h4>الصورة الرئيسية</h4><ImagePicker d={d} load={load} say={say} value={a.image} onChange={(v) => S('image', v)} /><label>وصف الصورة (يظهر تحتها)<input value={a.imgCaption || ''} onChange={(e) => S('imgCaption', e.target.value)} /></label><label>ملاحظة الصورة (ⓘ)<input value={a.imgNote || ''} onChange={(e) => S('imgNote', e.target.value)} /></label><label>المصوّر<input value={a.imgAuthor || ''} onChange={(e) => S('imgAuthor', e.target.value)} /></label><label>الترخيص<input value={a.imgLic || ''} onChange={(e) => S('imgLic', e.target.value)} /></label><label>عنوان الملف<input value={a.imgTitle || ''} onChange={(e) => S('imgTitle', e.target.value)} /></label><label>رابط الصورة الأصلي<input dir="ltr" value={a.imgUrl || ''} onChange={(e) => S('imgUrl', e.target.value)} /></label></div><div className="bx"><h4>المصدر</h4><label>اسم المصدر<input value={a.srcName || ''} onChange={(e) => S('srcName', e.target.value)} /></label><label>رابط المصدر<input dir="ltr" value={a.srcUrl || ''} onChange={(e) => S('srcUrl', e.target.value)} /></label></div>
     </div></div></>);
 }
@@ -556,6 +565,7 @@ const CSS = `
 .tbl{width:100%;background:#fff;border-collapse:collapse}.tbl th,.tbl td{padding:10px;text-align:right;border-bottom:1px solid #eef0ea;font-size:14px}.tbl th{background:#0b0d0a;color:#fff}
 .tg{font-style:normal;background:#eef0ea;font-size:11px;padding:1px 7px;margin-inline-start:6px;font-weight:800}.tg.g{background:#c4f019}.tg.r{background:#d9202c;color:#fff}
 .rowf{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.rowf input{flex:1;min-width:120px;width:auto}
+.tgs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid #d9dccf;border-radius:10px;padding:6px;background:#fff;cursor:text}.tgs input{flex:1;min-width:90px;border:0!important;outline:0;padding:6px!important;background:transparent;box-shadow:none!important}.tg{display:inline-flex;align-items:center;gap:6px;background:#eef6c9;color:#2b3a00;border-radius:99px;padding:4px 6px 4px 10px;font-size:13px;font-weight:700}.tg button{border:0;background:#0b0d0a;color:#C4F019;width:18px;height:18px;border-radius:99px;line-height:1;cursor:pointer;font-size:13px;padding:0}
 .edbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid #e3e6dc;border-radius:12px;padding:8px 12px;margin-bottom:12px}.edbar .sp{flex:1}.ed{display:grid;grid-template-columns:1fr 300px;gap:16px}.ti{font-size:22px!important;font-weight:900;padding:12px!important}.ex{margin-top:8px}.bd{font-size:16px!important;line-height:1.9;margin-top:0}
 .tool{display:flex;gap:4px;flex-wrap:wrap;background:#fff;border:1.5px solid #cfd3c8;border-bottom:0;padding:6px;margin-top:8px}.tool button{background:#eef0ea;border:0;padding:5px 11px;font-family:inherit;font-weight:700;cursor:pointer}.tool button.on,.tool button:hover{background:#c4f019}
 .pvb{background:#fff;padding:20px;min-height:400px;font-size:17px}.pv{max-width:100%;max-height:160px;margin-bottom:8px}
