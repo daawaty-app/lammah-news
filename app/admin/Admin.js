@@ -1,6 +1,6 @@
 'use client';
 import { formatChecked } from '@/lib/format';
-import { useEffect, useState, useCallback, useMemo, useRef, Fragment } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef, useDeferredValue, Fragment } from 'react';
 import { md } from '@/lib/md';
 
 async function api(action, body = {}) {
@@ -359,6 +359,12 @@ function Editor({ d, load, say, edit, setEdit }) {
   useEffect(() => { if (!focus) return; const k = (e) => e.key === 'Escape' && setFocus(false); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [focus]);
   const saveRef = useRef(null);
   useEffect(() => { const k = (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveRef.current && saveRef.current(); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
+  const da = useDeferredValue(a);
+  const meta = useMemo(() => {
+    if (!da) return null; const b = da.body || '';
+    const rep = seoCheck({ ...da, bodyLen: b.length, hasH2: /^##\s/m.test(b) }, d.articles);
+    return { rep, words: b.trim() ? b.trim().split(/\s+/).length : 0, len: b.length, h2: (b.match(/^##\s/gm) || []).length, imgs: (b.match(/!\[/g) || []).length };
+  }, [da, d.articles]);
   if (!a) return <p style={{ padding: 20 }}>جاري التحميل...</p>;
   const S = (k, v) => { setA((x) => ({ ...x, [k]: v })); setDirty(true); };
   const body = a.body || '';
@@ -375,11 +381,11 @@ function Editor({ d, load, say, edit, setEdit }) {
     if (!(e.ctrlKey || e.metaKey)) return; const k = e.key.toLowerCase();
     if (k === 'b') { e.preventDefault(); wrap('**'); } else if (k === 'i') { e.preventDefault(); wrap('*'); } else if (k === 'k') { e.preventDefault(); wrap('[', '](https://)', 'النص'); }
   }
-  const words = body.trim() ? body.trim().split(/\s+/).length : 0; const tl = (a.title || '').length; const el = (a.excerpt || '').length;
-  const rep = seoCheck({ ...a, bodyLen: body.length, hasH2: /^##\s/m.test(body) }, d.articles);
+  const words = meta.words; const tl = (a.title || '').length; const el = (a.excerpt || '').length;
+  const rep = meta.rep;
   const sTitle = (a.seoTitle || a.title || ''); const sDesc = (a.seoDesc || a.excerpt || '');
   const chk = [
-    ['العنوان واضح (15 حرف فأكثر)', tl >= 15, true], ['نص المقال (400 حرف فأكثر)', body.length >= 400, true], ['الملخص مكتوب', el >= 40, false],
+    ['العنوان واضح (15 حرف فأكثر)', tl >= 15, true], ['نص المقال (400 حرف فأكثر)', meta.len >= 400, true], ['الملخص مكتوب', el >= 40, false],
     ['القسم محدد', !!a.category, true], ['صورة الغلاف', !!a.image, false], ['وصف الصورة', !!a.imgCaption, false], ['كريدت الصورة (المصور والترخيص)', !a.image || (!!a.imgAuthor && !!a.imgLic) || !a.imgUrl, false],
     ['وسم واحد على الأقل', (a.tags || []).length > 0, false], ['جاهزية SEO 55 فأكثر', rep.score >= 55, false],
   ];
@@ -448,7 +454,7 @@ function Editor({ d, load, say, edit, setEdit }) {
             {view !== 'prev' && <textarea ref={ta} className="e2bd" placeholder="اكتب المقال هنا... (## عنوان فرعي، **غامق**، > اقتباس)" value={body} onKeyDown={onKey} onChange={(e) => S('body', e.target.value)} />}
             {view !== 'edit' && <div className="e2pv"><div className="e2pvh"><small>{(d.cats.find((c) => c.id === a.category)?.name || '')}</small><h1>{a.title || 'عنوان المقال'}</h1>{a.excerpt && <p className="e2ex">{a.excerpt}</p>}{a.image && <figure><img src={a.image} alt="" />{a.imgCaption && <figcaption>{a.imgCaption}</figcaption>}</figure>}</div><div className="body" dangerouslySetInnerHTML={{ __html: md(body) }} /></div>}
           </div>
-          <div className="e2sb"><span className={words >= 300 ? 'ok' : ''}>{words.toLocaleString('ar-EG')} كلمة</span><span>{body.length.toLocaleString('ar-EG')} حرف</span><span>≈ {Math.max(1, Math.round(words / 200)).toLocaleString('ar-EG')} د قراءة</span><span>{(body.match(/^##\s/gm) || []).length.toLocaleString('ar-EG')} عناوين فرعية</span><span>{(body.match(/!\[/g) || []).length.toLocaleString('ar-EG')} صور</span></div>
+          <div className="e2sb"><span className={words >= 300 ? 'ok' : ''}>{words.toLocaleString('ar-EG')} كلمة</span><span>{meta.len.toLocaleString('ar-EG')} حرف</span><span>≈ {Math.max(1, Math.round(words / 200)).toLocaleString('ar-EG')} د قراءة</span><span>{meta.h2.toLocaleString('ar-EG')} عناوين فرعية</span><span>{meta.imgs.toLocaleString('ar-EG')} صور</span></div>
         </div>
       </div>
       {side && <div className="e2s">
@@ -552,7 +558,7 @@ const E2_CSS = `
 @media(max-width:1000px){.e2g{grid-template-columns:1fr}.e2s{position:static;max-height:none}.e2pn{grid-template-columns:1fr}.e2tb{top:0}.e2t{font-size:22px!important}}
 
 .e2{max-width:none}
-.e2top{background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid #e8eadf;padding:10px 4px;margin:0 -4px}
+.e2top{background:rgba(255,255,255,.92);border-bottom:1px solid #e8eadf;padding:10px 4px;margin:0 -4px}
 .e2top .b{border-radius:99px}.e2set.on{background:#0b0d0a;color:#C4F019}.e2dot{display:inline-block;width:7px;height:7px;border-radius:9px;background:#e0662b;margin-inline-start:6px}
 .e2g{display:block;position:relative}.e2m{max-width:860px;margin:0 auto;gap:0}
 .e2card.e2h{background:none;border:0;padding:34px 0 6px}
