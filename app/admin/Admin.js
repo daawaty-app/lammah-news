@@ -246,7 +246,7 @@ async function entityInfo(q) {
       Object.values(j.query.pages).forEach((p) => p.langlinks && p.langlinks[0] && out.names.push(p.langlinks[0]['*']));
     } catch (e) {}
   }
-  try {
+  if (!out.names.length) try {
     const j = await jget('https://www.wikidata.org/w/api.php?action=wbsearchentities&uselang=en&limit=3&format=json&origin=*&language=' + (ar ? 'ar' : 'en') + '&search=' + encodeURIComponent(q));
     const hits = j.search || [];
     if (ar) hits.forEach((x) => x.label && out.names.push(x.label));
