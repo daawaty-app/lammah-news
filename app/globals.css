@@ -316,11 +316,13 @@ body,.card,.tick,.hdr{transition:background-color .25s,color .25s}
 .ii{position:absolute;bottom:34px;inset-inline-end:10px}.ii button{width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-family:Georgia,serif;font-style:italic;font-weight:700;font-size:14px;cursor:pointer;line-height:1}.ii button:hover{background:#0b0d0a;color:var(--primary)}
 .iip{position:absolute;bottom:30px;inset-inline-end:0;width:250px;background:#0b0d0a;color:#e9ecdf;border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.7;display:flex;flex-direction:column;gap:2px;z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.4)}.iip b{color:var(--primary)}.iip a{color:#fff;text-decoration:underline}
 
-.share{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:24px 0;position:relative}
+.share{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:24px 0;position:relative}
 .share .shl{font-weight:900;font-size:14px;color:var(--muted);margin-inline-end:2px}
-.share a,.share button{width:42px;height:42px;border:0;border-radius:12px;background:var(--card);color:var(--text);display:grid;place-items:center;cursor:pointer;padding:0;transition:transform .18s,background .18s,color .18s,box-shadow .18s;box-shadow:inset 0 0 0 1px var(--line)}
+.share a,.share button{height:42px;border:0;border-radius:12px;background:var(--card);color:var(--text);display:inline-flex;align-items:center;gap:7px;cursor:pointer;padding:0 13px;font-family:inherit;font-size:14px;font-weight:900;line-height:1;transition:transform .18s,background .18s,color .18s,box-shadow .18s;box-shadow:inset 0 0 0 1px var(--line)}
+.share .sht{white-space:nowrap}
+.share .sh-wa{background:var(--primary);color:#0b0d0a;box-shadow:none}
 .share a:hover,.share button:hover{transform:translateY(-2px);color:#fff;box-shadow:0 6px 14px rgba(0,0,0,.18)}
-.share .sh-wa:hover{background:#25D366}.share .sh-fb:hover{background:#1877F2}.share .sh-x:hover{background:#0b0d0a}.share .sh-tg:hover{background:#229ED9}.share button:hover{background:#0b0d0a;color:var(--primary)}
+.share .sh-wa:hover{background:#25D366;color:#fff}.share .sh-fb:hover{background:#1877F2}.share .sh-x:hover{background:#0b0d0a}.share .sh-tg:hover{background:#229ED9}.share button:hover{background:#0b0d0a;color:var(--primary)}
 [data-theme=dark] .share a:hover,[data-theme=dark] .share button:hover{color:#fff}[data-theme=dark] .share button:hover{color:var(--primary)}
 .shtoast{background:#0b0d0a;color:var(--primary);font-weight:800;font-size:13px;padding:6px 12px;border-radius:8px;animation:laiin .2s}
 .art .hero-img{background:none}.art .hero-img img{display:block}.art .hero-img .img-cr{background:none;padding:8px 2px 0}
