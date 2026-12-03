@@ -1,6 +1,6 @@
 'use client';
 import { formatChecked } from '@/lib/format';
-import { useEffect, useState, useCallback, useMemo, useRef, useDeferredValue, Fragment } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef, Fragment } from 'react';
 import { md } from '@/lib/md';
 
 async function api(action, body = {}) {
@@ -31,7 +31,7 @@ const IP = { dash: 'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10', articles: 'M5 3h10l4 4
 const Ico = ({ k }) => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={IP[k] || IP.dash} /></svg>;
 
 export default function Admin({ authed }) {
-  return (<div className="ad"><style>{CSS}</style><style>{E2_CSS}</style>{authed ? <Panel /> : <Login />}</div>);
+  return (<div className="ad"><style>{CSS}</style>{authed ? <Panel /> : <Login />}</div>);
 }
 
 function Login() {
@@ -250,7 +250,7 @@ function ImagePicker({ d, load, value, onChange, say }) {
   </div>);
 }
 
-function EditorOld({ d, load, say, edit, setEdit }) {
+function Editor({ d, load, say, edit, setEdit }) {
   const blank = { title: '', slug: '', excerpt: '', body: '', category: d.cats[0]?.id || 'news', author: d.authors[0]?.id || 'lammah', tags: [], image: '', status: 'draft', featured: false, breaking: false, seoTitle: '', seoDesc: '', publishedAt: 0 };
   const [a, setA] = useState(edit.id ? null : blank); const [prev, setPrev] = useState(false); const [busy, setBusy] = useState(false); const [undo, setUndo] = useState(null); const ta = useRef(); const fileRef = useRef();
   useEffect(() => { if (edit.id) api('article.get', { id: edit.id }).then((j) => j.ok && setA(j.article)); }, [edit.id]);
@@ -323,267 +323,6 @@ function EditorOld({ d, load, say, edit, setEdit }) {
       <div className="bx"><h4>الصورة الرئيسية</h4><ImagePicker d={d} load={load} say={say} value={a.image} onChange={(v) => S('image', v)} /><label>وصف الصورة (يظهر تحتها)<input value={a.imgCaption || ''} onChange={(e) => S('imgCaption', e.target.value)} /></label><label>ملاحظة الصورة (ⓘ)<input value={a.imgNote || ''} onChange={(e) => S('imgNote', e.target.value)} /></label><label>المصوّر<input value={a.imgAuthor || ''} onChange={(e) => S('imgAuthor', e.target.value)} /></label><label>الترخيص<input value={a.imgLic || ''} onChange={(e) => S('imgLic', e.target.value)} /></label><label>عنوان الملف<input value={a.imgTitle || ''} onChange={(e) => S('imgTitle', e.target.value)} /></label><label>رابط الصورة الأصلي<input dir="ltr" value={a.imgUrl || ''} onChange={(e) => S('imgUrl', e.target.value)} /></label></div><div className="bx"><h4>المصدر</h4><label>اسم المصدر<input value={a.srcName || ''} onChange={(e) => S('srcName', e.target.value)} /></label><label>رابط المصدر<input dir="ltr" value={a.srcUrl || ''} onChange={(e) => S('srcUrl', e.target.value)} /></label></div>
     </div></div>);
 }
-
-const E2_QS = [['بعد ساعة', 60], ['الليلة 8 م', 'tonight'], ['بكرة 9 ص', 'tomorrow']];
-const stripH = (s) => String(s || '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/\s+/g, ' ').trim();
-
-function Editor({ d, load, say, edit, setEdit }) {
-  const blank = { title: '', slug: '', excerpt: '', body: '', category: d.cats[0]?.id || 'news', author: d.authors[0]?.id || 'lammah', tags: [], image: '', status: 'draft', featured: false, breaking: false, seoTitle: '', seoDesc: '', publishedAt: 0, notes: '' };
-  const [a, setA] = useState(edit.id ? null : blank);
-  const [view, setView] = useState('edit'); const [side, setSide] = useState(false); const [tab, setTab] = useState('pub'); const [busy, setBusy] = useState(false);
-  const [dirty, setDirty] = useState(false); const [savedAt, setSavedAt] = useState(0); const [focus, setFocus] = useState(false);
-  const [tagIn, setTagIn] = useState(''); const [lib, setLib] = useState(false); const [undo, setUndo] = useState(null); const [bak, setBak] = useState(null);
-  const [wasPub, setWasPub] = useState(false); const [fetching, setFetching] = useState(false);
-  const ta = useRef(); const fileRef = useRef(); const covRef = useRef(); const auto = useRef({ mine: false, busy: false, snap: '' });
-  const bkKey = 'lm_ed_' + (edit.id || 'new');
-  useEffect(() => {
-    if (!edit.id) { try { const b = JSON.parse(localStorage.getItem(bkKey) || 'null'); if (b && b.a && (b.a.title || b.a.body)) setBak(b); } catch {} return; }
-    api('article.get', { id: edit.id }).then((j) => {
-      if (!j.ok) return; setA(j.article); setWasPub(j.article.status === 'published');
-      try { const b = JSON.parse(localStorage.getItem(bkKey) || 'null'); if (b && b.a && b.t > (j.article.updatedAt || 0) + 1000 && (b.a.body !== j.article.body || b.a.title !== j.article.title)) setBak(b); } catch {}
-    });
-  }, [edit.id]);
-  useEffect(() => { if (!a || !dirty) return; const h = setTimeout(() => { try { localStorage.setItem(bkKey, JSON.stringify({ t: Date.now(), a })); } catch {} }, 1200); return () => clearTimeout(h); }, [a, dirty]);
-  useEffect(() => {
-    if (!a || a.status !== 'draft' || (a.title || '').trim().length < 3) return;
-    if (a.id && !auto.current.mine) return;
-    const snap = JSON.stringify([a.title, a.excerpt, a.body, a.category, a.tags, a.image]);
-    if (snap === auto.current.snap) return;
-    const h = setTimeout(async () => {
-      if (auto.current.busy) return; auto.current.busy = true;
-      try { const j = await api('article.save', { article: a, auto: true }); if (j.ok && !j.skipped) { auto.current.mine = true; auto.current.snap = snap; setSavedAt(Date.now()); setDirty(false); if (!a.id) setA((x) => (x && !x.id ? { ...x, id: j.id, slug: j.slug } : x)); load(); } } catch (e) {} auto.current.busy = false;
-    }, a.id ? 4000 : 1500);
-    return () => clearTimeout(h);
-  }, [a]);
-  useEffect(() => { const f = (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } }; window.addEventListener('beforeunload', f); return () => window.removeEventListener('beforeunload', f); }, [dirty]);
-  useEffect(() => { if (!focus) return; const k = (e) => e.key === 'Escape' && setFocus(false); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [focus]);
-  const saveRef = useRef(null);
-  useEffect(() => { const k = (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveRef.current && saveRef.current(); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
-  const da = useDeferredValue(a);
-  const meta = useMemo(() => {
-    if (!da) return null; const b = da.body || '';
-    const rep = seoCheck({ ...da, bodyLen: b.length, hasH2: /^##\s/m.test(b) }, d.articles);
-    return { rep, words: b.trim() ? b.trim().split(/\s+/).length : 0, len: b.length, h2: (b.match(/^##\s/gm) || []).length, imgs: (b.match(/!\[/g) || []).length };
-  }, [da, d.articles]);
-  if (!a) return <p style={{ padding: 20 }}>جاري التحميل...</p>;
-  const S = (k, v) => { setA((x) => ({ ...x, [k]: v })); setDirty(true); };
-  const body = a.body || '';
-  function wrap(pre, post = pre, ph = 'نص') {
-    const t = ta.current; if (!t) return; const s = t.selectionStart, e = t.selectionEnd; const sel = body.slice(s, e) || ph;
-    S('body', body.slice(0, s) + pre + sel + post + body.slice(e)); setTimeout(() => { t.focus(); t.setSelectionRange(s + pre.length, s + pre.length + sel.length); }, 0);
-  }
-  function line(pre) { const t = ta.current; if (!t) return; const s = t.selectionStart; const st = body.lastIndexOf('\n', s - 1) + 1; S('body', body.slice(0, st) + pre + body.slice(st)); setTimeout(() => t.focus(), 0); }
-  function ins(txt) { const t = ta.current; const s = t ? t.selectionStart : body.length; S('body', body.slice(0, s) + txt + body.slice(s)); }
-  async function up(f) { if (!f) return null; try { const data = await shrink(f); const j = await api('media.upload', { data, name: f.name }); if (j.ok) { await load(); return j.media; } say(j.error); } catch (e) { say(e.message); } return null; }
-  async function insImg(f) { const m = await up(f); if (m) ins(`\n\n![وصف الصورة](${m.url})\n\n`); }
-  async function covUp(f) { const m = await up(f); if (m) S('image', m.url); }
-  function onKey(e) {
-    if (!(e.ctrlKey || e.metaKey)) return; const k = e.key.toLowerCase();
-    if (k === 'b') { e.preventDefault(); wrap('**'); } else if (k === 'i') { e.preventDefault(); wrap('*'); } else if (k === 'k') { e.preventDefault(); wrap('[', '](https://)', 'النص'); }
-  }
-  const words = meta.words; const tl = (a.title || '').length; const el = (a.excerpt || '').length;
-  const rep = meta.rep;
-  const sTitle = (a.seoTitle || a.title || ''); const sDesc = (a.seoDesc || a.excerpt || '');
-  const chk = [
-    ['العنوان واضح (15 حرف فأكثر)', tl >= 15, true], ['نص المقال (400 حرف فأكثر)', meta.len >= 400, true], ['الملخص مكتوب', el >= 40, false],
-    ['القسم محدد', !!a.category, true], ['صورة الغلاف', !!a.image, false], ['وصف الصورة', !!a.imgCaption, false], ['كريدت الصورة (المصور والترخيص)', !a.image || (!!a.imgAuthor && !!a.imgLic) || !a.imgUrl, false],
-    ['وسم واحد على الأقل', (a.tags || []).length > 0, false], ['جاهزية SEO 55 فأكثر', rep.score >= 55, false],
-  ];
-  const bad = chk.filter((x) => !x[1]); const blockers = bad.filter((x) => x[2]);
-  async function save(status) {
-    if (busy) return; const art = { ...a, status: status || a.status };
-    if (blockers.length && art.status !== 'draft') { say('ناقص: ' + blockers.map((x) => x[0]).join('، ')); return; }
-    if (art.status === 'scheduled' && (!art.publishedAt || art.publishedAt < Date.now() - 60000)) { say('اختار وقت نشر في المستقبل'); setTab('pub'); return; }
-    if (art.status === 'published' && !wasPub && bad.length && !confirm('في ملاحظات قبل النشر:\n- ' + bad.map((x) => x[0]).join('\n- ') + '\n\nتنشر برضه؟')) return;
-    setBusy(true); const j = await api('article.save', { article: art }); setBusy(false);
-    if (!j.ok) return say(j.error); await load(); try { localStorage.removeItem(bkKey); } catch {}
-    setDirty(false); setSavedAt(Date.now()); auto.current.mine = true; setWasPub(art.status === 'published');
-    say(art.status === 'published' ? (wasPub ? 'اتحدّث المقال ✓' : 'اتنشر المقال ✓') : art.status === 'scheduled' ? 'اتجدول المقال ✓' : 'اتحفظت المسودة ✓');
-    setA({ ...art, id: a.id || j.id, slug: j.slug });
-  }
-  saveRef.current = () => save(a.status === 'published' && !wasPub ? 'draft' : a.status);
-  async function del() { if (!confirm('نقل المقال إلى سلة المهملات؟ (تقدر ترجعه)')) return; const j = await api('article.delete', { id: a.id }); await load(); try { localStorage.removeItem(bkKey); } catch {} setDirty(false); setEdit(null); say('اتنقل لسلة المهملات', j.trashed); }
-  function back() { if (dirty && !confirm('في تغييرات لسه ما اتحفظتش. تخرج برضه؟')) return; setEdit(null); }
-  function quick(q) { const n = new Date(); let t; if (typeof q === 'number') t = Date.now() + q * 60000; else if (q === 'tonight') { n.setHours(20, 0, 0, 0); if (n < new Date()) n.setDate(n.getDate() + 1); t = n.getTime(); } else { n.setDate(n.getDate() + 1); n.setHours(9, 0, 0, 0); t = n.getTime(); } setA((x) => ({ ...x, status: 'scheduled', publishedAt: t })); setDirty(true); }
-  function addTag(v) { const t = String(v || '').split(/[,،]/).map((x) => x.trim()).filter(Boolean); if (!t.length) return; S('tags', [...new Set([...(a.tags || []), ...t])]); setTagIn(''); }
-  const allTags = useMemo(() => { const c = {}; d.articles.forEach((x) => (x.tags || []).forEach((t) => { c[t] = (c[t] || 0) + 1; })); return Object.entries(c).sort((p, q) => q[1] - p[1]).map((x) => x[0]); }, [d.articles]);
-  const sugg = allTags.filter((t) => !(a.tags || []).includes(t) && (!tagIn || t.includes(tagIn))).slice(0, 8);
-  async function wiki() {
-    const m = String(a.imgUrl || '').match(/commons\.wikimedia\.org\/wiki\/(File:[^?#]+)/i); if (!m) return say('الصق رابط صفحة الصورة من ويكيميديا كومنز في خانة الرابط الأصلي');
-    setFetching(true);
-    try { const t = decodeURIComponent(m[1]).replace(/_/g, ' '); const r = await fetch('https://commons.wikimedia.org/w/api.php?action=query&prop=imageinfo&iiprop=extmetadata&iiextmetadatafilter=Artist|LicenseShortName|ObjectName&format=json&origin=*&titles=' + encodeURIComponent(t)); const j = await r.json(); const p = Object.values(j.query.pages)[0]; const x = p.imageinfo && p.imageinfo[0].extmetadata; if (!x) throw new Error('x');
-      setA((z) => ({ ...z, imgAuthor: stripH(x.Artist && x.Artist.value) || z.imgAuthor, imgLic: stripH(x.LicenseShortName && x.LicenseShortName.value) || z.imgLic, imgTitle: z.imgTitle || stripH(x.ObjectName && x.ObjectName.value) || t.replace(/^File:/, '') })); setDirty(true); say('اتجابت بيانات الكريدت ✓');
-    } catch (e) { say('تعذر جلب البيانات من ويكيميديا'); }
-    setFetching(false);
-  }
-  const url = (typeof location !== 'undefined' ? location.host : 'lammah-news.vercel.app') + ' › article › ' + (a.slug || '...');
-  const stateTxt = busy ? 'جاري الحفظ...' : dirty ? 'تغييرات غير محفوظة' : savedAt ? 'اتحفظ ' + new Date(savedAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : (a.id ? 'محفوظ' : 'مقال جديد');
-  const prim = a.status === 'published' ? (wasPub ? 'تحديث المقال' : 'نشر الآن') : a.status === 'scheduled' ? 'جدولة النشر' : 'حفظ المسودة';
-  const bar = (v, lo, hi) => <i className={'e2bar ' + (v === 0 ? '' : v >= lo && v <= hi ? 'ok' : 'no')}><b style={{ width: Math.min(100, (v / hi) * 100) + '%' }} /></i>;
-  return (<div className={'e2' + (focus ? ' foc' : '')}>
-    <div className="e2top">
-      <button className="b bg" onClick={back}>→ المقالات</button>
-      <span className={'e2pill ' + a.status}>{STATUS[a.status]}</span><span className={'e2st' + (dirty ? ' dr' : '')}>{stateTxt}</span>
-      <div className="e2sp" />
-      <div className="e2seg" title="طريقة العرض"><button className={view === 'edit' ? 'on' : ''} onClick={() => setView('edit')}>كتابة</button><button className={view === 'prev' ? 'on' : ''} onClick={() => setView('prev')}>معاينة</button></div>
-      <button className={'b e2set' + (side ? ' on' : '')} onClick={() => setSide(!side)}>⚙ الإعدادات{!side && blockers.length > 0 && <u className="e2dot" />}</button>
-      <button className={'b e2ic' + (focus ? ' on' : '')} onClick={() => setFocus(!focus)} title="وضع التركيز (Esc للخروج)">⛶</button>
-      {a.id && wasPub && <a className="b" href={`/article/${a.slug}`} target="_blank">عرض على الموقع ↗</a>}
-      {!wasPub && a.status !== 'draft' && <button className="b" disabled={busy} onClick={() => save('draft')}>حفظ كمسودة</button>}
-      <button className="b pri" disabled={busy} onClick={() => save()}>{prim}</button>
-    </div>
-    {bak && <div className="e2bak">لقينا نسخة أحدث محفوظة على جهازك ({new Date(bak.t).toLocaleString('ar-EG')}). <button className="b" onClick={() => { setA(bak.a); setDirty(true); setBak(null); }}>استرجاعها</button><button className="b bg" onClick={() => { try { localStorage.removeItem(bkKey); } catch {} setBak(null); }}>تجاهل</button></div>}
-    <div className={'e2g' + (side ? ' sd' : '')}>
-      <div className="e2m">
-        <div className="e2card e2h">
-          <input className="e2t" placeholder="عنوان المقال" value={a.title} onChange={(e) => S('title', e.target.value)} />
-          <div className="e2cn">{bar(tl, 20, 80)}<span className={tl > 0 && tl <= 80 ? 'ok' : tl > 80 ? 'no' : ''}>{tl.toLocaleString('ar-EG')} / 80</span></div>
-          <textarea className="e2x" rows={2} placeholder="الملخص: جملة أو اتنين يظهروا تحت العنوان وفي المشاركة" value={a.excerpt} onChange={(e) => S('excerpt', e.target.value)} />
-          <div className="e2cn">{bar(el, 80, 200)}<span className={el >= 80 && el <= 200 ? 'ok' : ''}>{el.toLocaleString('ar-EG')} / 200</span></div>
-        </div>
-        <div className="e2card e2ed">
-          <div className="e2tb">
-            <div className="g"><button type="button" onClick={() => line('## ')} title="عنوان رئيسي">H2</button><button type="button" onClick={() => line('### ')} title="عنوان فرعي">H3</button></div>
-            <div className="g"><button type="button" onClick={() => wrap('**')} title="غامق Ctrl+B"><b>B</b></button><button type="button" onClick={() => wrap('*')} title="مائل Ctrl+I"><i>I</i></button><button type="button" onClick={() => wrap('[', '](https://)', 'النص')} title="رابط Ctrl+K">🔗</button></div>
-            <div className="g"><button type="button" onClick={() => line('> ')} title="اقتباس">❝</button><button type="button" onClick={() => line('- ')} title="قائمة نقطية">•≡</button><button type="button" onClick={() => line('1. ')} title="قائمة مرقمة">١.</button><button type="button" onClick={() => ins('\n\n---\n\n')} title="فاصل">―</button></div>
-            <div className="g"><button type="button" onClick={() => fileRef.current.click()} title="رفع صورة داخل المقال">🖼 رفع</button><button type="button" onClick={() => setLib(true)} title="صورة من المكتبة">المكتبة</button><button type="button" onClick={() => { const v = prompt('رابط يوتيوب'); const m = v && v.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{6,20})/); if (m) ins('\n@[youtube](' + m[1] + ')\n'); }} title="فيديو يوتيوب">▶</button></div>
-            <div className="g"><button type="button" onClick={() => { const r = formatChecked(body); if (!r.same) return say('تم الإلغاء: التنسيق كان سيغيّر النص'); setUndo(body); S('body', r.text); say('اتنسّق المقال والنص كما هو ✓'); }}>تنسيق</button>{undo !== null && <button type="button" onClick={() => { S('body', undo); setUndo(null); }}>تراجع</button>}</div>
-            <input hidden type="file" accept="image/*" ref={fileRef} onChange={(e) => { insImg(e.target.files[0]); e.target.value = ''; }} />
-          </div>
-          <div className={'e2pn ' + view}>
-            {view !== 'prev' && <textarea ref={ta} className="e2bd" placeholder="اكتب المقال هنا... (## عنوان فرعي، **غامق**، > اقتباس)" value={body} onKeyDown={onKey} onChange={(e) => S('body', e.target.value)} />}
-            {view !== 'edit' && <div className="e2pv"><div className="e2pvh"><small>{(d.cats.find((c) => c.id === a.category)?.name || '')}</small><h1>{a.title || 'عنوان المقال'}</h1>{a.excerpt && <p className="e2ex">{a.excerpt}</p>}{a.image && <figure><img src={a.image} alt="" />{a.imgCaption && <figcaption>{a.imgCaption}</figcaption>}</figure>}</div><div className="body" dangerouslySetInnerHTML={{ __html: md(body) }} /></div>}
-          </div>
-          <div className="e2sb"><span className={words >= 300 ? 'ok' : ''}>{words.toLocaleString('ar-EG')} كلمة</span><span>{meta.len.toLocaleString('ar-EG')} حرف</span><span>≈ {Math.max(1, Math.round(words / 200)).toLocaleString('ar-EG')} د قراءة</span><span>{meta.h2.toLocaleString('ar-EG')} عناوين فرعية</span><span>{meta.imgs.toLocaleString('ar-EG')} صور</span></div>
-        </div>
-      </div>
-      {side && <div className="e2s">
-        <div className="e2tabs">{[['pub', 'النشر'], ['seo', 'SEO'], ['img', 'الصورة'], ['tax', 'التصنيف']].map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}{k === 'seo' && <em className={'e2sc ' + seoCls(rep.score)}>{rep.score.toLocaleString('ar-EG')}</em>}</button>)}</div>
-        {tab === 'pub' && <div className="e2card">
-          <h4>حالة المقال</h4>
-          <div className="e2seg w">{Object.entries(STATUS).map(([k, v]) => <button key={k} className={a.status === k ? 'on' : ''} onClick={() => { S('status', k); if (k === 'scheduled' && !(a.publishedAt > Date.now())) quick(60); }}>{v}</button>)}</div>
-          {a.status === 'scheduled' && <div className="e2sch"><label>وقت النشر<input type="datetime-local" value={toLocal(a.publishedAt)} onChange={(e) => S('publishedAt', new Date(e.target.value).getTime())} /></label><div className="e2qs">{E2_QS.map(([l, q]) => <button key={l} className="b" onClick={() => quick(q)}>{l}</button>)}</div></div>}
-          {a.status === 'published' && wasPub && <label>تاريخ النشر<input type="datetime-local" value={toLocal(a.publishedAt)} onChange={(e) => S('publishedAt', new Date(e.target.value).getTime())} /></label>}
-          <h4>أولوية العرض</h4>
-          <label className="e2sw"><input type="checkbox" checked={!!a.breaking} onChange={(e) => S('breaking', e.target.checked)} /><span><b>خبر عاجل</b><small>يظهر في الشريط العلوي بالأحمر</small></span></label>
-          {a.breaking && <label>مدة العاجل (ساعات)<input type="number" min="0.25" max="168" step="0.25" value={a.brkHours || 12} onChange={(e) => S('brkHours', e.target.value)} /></label>}
-          <label className="e2sw"><input type="checkbox" checked={!!a.featured} onChange={(e) => S('featured', e.target.checked)} /><span><b>تثبيت في رأس الرئيسية</b><small>ينتهي تلقائيًا</small></span></label>
-          {a.featured && <label>مدة التثبيت (ساعات)<input type="number" min="0.25" step="0.25" value={a.pinHours || 2} onChange={(e) => S('pinHours', e.target.value)} /></label>}
-          <h4>قائمة ما قبل النشر</h4>
-          <ul className="e2ck">{chk.map(([l, ok, req]) => <li key={l} className={ok ? 'ok' : req ? 'no' : 'wr'}><b>{ok ? '✓' : req ? '✕' : '!'}</b>{l}</li>)}</ul>
-          <h4>ملاحظات داخلية</h4>
-          <textarea rows={3} placeholder="ملاحظة للفريق (مش بتظهر للقراء)" value={a.notes || ''} onChange={(e) => S('notes', e.target.value)} />
-          {a.id && <button className="b dg" onClick={del}>نقل لسلة المهملات</button>}
-        </div>}
-        {tab === 'seo' && <div className="e2card">
-          <h4>معاينة نتيجة جوجل</h4>
-          <div className="e2gg"><small>{url}</small><b>{sTitle.slice(0, 62) || 'عنوان الصفحة'}</b><p>{sDesc.slice(0, 165) || 'الوصف يظهر هنا.'}</p></div>
-          <label>عنوان SEO<input value={a.seoTitle || ''} placeholder={a.title} onChange={(e) => S('seoTitle', e.target.value)} /></label><div className="e2cn">{bar(rep.t, 25, 60)}<span className={rep.t >= 25 && rep.t <= 60 ? 'ok' : rep.t ? 'no' : ''}>{rep.t.toLocaleString('ar-EG')} / 60</span></div>
-          <label>وصف SEO<textarea rows={3} value={a.seoDesc || ''} placeholder={a.excerpt} onChange={(e) => S('seoDesc', e.target.value)} /></label><div className="e2cn">{bar(rep.ds, 110, 165)}<span className={rep.ds >= 110 && rep.ds <= 165 ? 'ok' : rep.ds ? 'no' : ''}>{rep.ds.toLocaleString('ar-EG')} / 165</span></div>
-          <label>الرابط (slug)<input dir="ltr" value={a.slug || ''} onChange={(e) => S('slug', e.target.value)} placeholder="latin-words-with-dashes" /></label>
-          <div className="e2sr"><div className={'e2big ' + seoCls(rep.score)}>{rep.score.toLocaleString('ar-EG')}<small>{seoLbl(rep.score)}</small></div><SeoItems r={rep} /></div>
-          <h4>بطاقة المشاركة</h4>
-          <div className="e2so">{a.image ? <img src={a.image} alt="" /> : <div className="e2np">بدون صورة</div>}<div><small>{(typeof location !== 'undefined' ? location.host : '')}</small><b>{sTitle.slice(0, 70)}</b></div></div>
-        </div>}
-        {tab === 'img' && <div className="e2card">
-          <h4>صورة الغلاف</h4>
-          <div className="e2cv">{a.image ? <img src={a.image} alt="" /> : <span>16:9 · لا توجد صورة</span>}</div>
-          <div className="fl"><button type="button" className="b" onClick={() => covRef.current.click()}>رفع صورة</button><button type="button" className="b" onClick={() => setLib('cover')}>من المكتبة</button>{a.image && <button type="button" className="b dg" onClick={() => S('image', '')}>إزالة</button>}<input hidden type="file" accept="image/*" ref={covRef} onChange={(e) => { covUp(e.target.files[0]); e.target.value = ''; }} /></div>
-          <input placeholder="أو الصق رابط صورة" value={a.image || ''} onChange={(e) => S('image', e.target.value)} />
-          <h4>الكريدت والترخيص</h4>
-          <label>رابط الصورة الأصلي (صفحة ويكيميديا مثلًا)<input dir="ltr" value={a.imgUrl || ''} onChange={(e) => S('imgUrl', e.target.value)} /></label>
-          <button type="button" className="b" disabled={fetching} onClick={wiki}>{fetching ? 'جاري الجلب...' : 'جلب المصوّر والترخيص من ويكيميديا'}</button>
-          <label>المصوّر<input value={a.imgAuthor || ''} onChange={(e) => S('imgAuthor', e.target.value)} /></label>
-          <label>الترخيص<input value={a.imgLic || ''} onChange={(e) => S('imgLic', e.target.value)} placeholder="CC BY-SA 4.0" /></label>
-          <label>وصف الصورة (يظهر تحتها وكنص بديل)<input value={a.imgCaption || ''} onChange={(e) => S('imgCaption', e.target.value)} /></label>
-          <label>عنوان الملف<input value={a.imgTitle || ''} onChange={(e) => S('imgTitle', e.target.value)} /></label>
-          <label>ملاحظة تظهر في ⓘ<input value={a.imgNote || ''} onChange={(e) => S('imgNote', e.target.value)} /></label>
-        </div>}
-        {tab === 'tax' && <div className="e2card">
-          <h4>القسم</h4><div className="e2cats">{d.cats.map((c) => <button key={c.id} className={a.category === c.id ? 'on' : ''} onClick={() => S('category', c.id)}>{c.name}</button>)}</div>
-          <h4>الكاتب</h4><select value={a.author} onChange={(e) => S('author', e.target.value)}>{d.authors.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-          <h4>الوسوم <small>(أول وسم = الكلمة المفتاحية)</small></h4>
-          <div className="e2tg">{(a.tags || []).map((t, i) => <span key={t} className={i === 0 ? 'k' : ''}>{t}<button onClick={() => S('tags', a.tags.filter((x) => x !== t))}>×</button></span>)}</div>
-          <input placeholder="اكتب وسم واضغط Enter" value={tagIn} onChange={(e) => setTagIn(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',' || e.key === '،') { e.preventDefault(); addTag(tagIn); } }} onBlur={() => addTag(tagIn)} />
-          {sugg.length > 0 && <div className="e2sg"><small>مقترحة:</small>{sugg.map((t) => <button key={t} onClick={() => addTag(t)}>+ {t}</button>)}</div>}
-        </div>}
-      </div>}
-    </div>
-    {lib && <div className="e2md" onClick={() => setLib(false)}><div className="e2mb" onClick={(e) => e.stopPropagation()}><div className="e2mh"><b>مكتبة الصور</b><button className="b bg" onClick={() => setLib(false)}>إغلاق</button></div><div className="e2mg">{d.media.map((m) => <button key={m.id} onClick={() => { if (lib === 'cover') S('image', m.url); else ins(`\n\n![وصف الصورة](${m.url})\n\n`); setLib(false); }}><img src={m.url} alt="" loading="lazy" /><small>{m.name}</small></button>)}{!d.media.length && <p className="mt">المكتبة فاضية.</p>}</div></div></div>}
-  </div>);
-}
-
-const E2_CSS = `
-.e2{display:flex;flex-direction:column;gap:12px}
-.e2top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;top:0;z-index:20;background:#f4f6ee;padding:10px 0;border-bottom:1px solid #dfe3d4}
-.e2sp{flex:1}.e2pill{font-size:12.5px;font-weight:800;padding:3px 12px;border-radius:99px;background:#eef0ea}.e2pill.published{background:#e6f7c0;color:#3a5200}.e2pill.draft{background:#fff1c2;color:#7a5200}.e2pill.scheduled{background:#dbeafe;color:#1e40af}
-.e2st{font-size:12.5px;color:#6b7360}.e2st.dr{color:#b45309;font-weight:800}
-.e2seg{display:inline-flex;border:1.5px solid #0b0d0a;border-radius:10px;overflow:hidden;background:#fff}.e2seg button{border:0;background:none;padding:6px 14px;font-family:inherit;font-weight:800;font-size:13.5px;cursor:pointer}.e2seg button.on{background:#0b0d0a;color:#C4F019}.e2seg.w{display:flex}.e2seg.w button{flex:1}
-.e2ic{min-width:38px}.e2ic.on{background:#0b0d0a;color:#C4F019}
-.e2bak{background:#fff7d6;border:1.5px solid #e6c84a;border-radius:10px;padding:10px 14px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.e2g{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
-.e2m{display:flex;flex-direction:column;gap:12px;min-width:0}
-.e2card{background:#fff;border:1.5px solid #e3e6dc;border-radius:14px;padding:16px}
-.e2s .e2card{display:flex;flex-direction:column;gap:10px}.e2card h4{margin:6px 0 0;font-size:14px;font-weight:900}.e2card h4 small{font-weight:600;color:#7a8270}
-.e2card label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700}
-.e2s{position:sticky;top:64px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 80px);overflow:auto}
-.e2t{width:100%;border:0!important;outline:0;font-size:28px!important;font-weight:900;line-height:1.5;padding:4px 0!important;background:none;font-family:inherit;box-shadow:none!important}
-.e2x{width:100%;border:0!important;outline:0;font-size:16px;line-height:1.8;resize:vertical;background:#f7f8f3!important;border-radius:10px!important;padding:10px 12px!important;font-family:inherit;margin-top:6px}
-.e2cn{display:flex;align-items:center;gap:10px;font-size:12px;color:#7a8270;margin:2px 0 4px}.e2cn span.ok{color:#2f7a12;font-weight:800}.e2cn span.no{color:#b91c1c;font-weight:800}
-.e2bar{flex:1;height:4px;background:#e6e9de;border-radius:4px;overflow:hidden;display:block}.e2bar b{display:block;height:100%;background:#c9cfbc}.e2bar.ok b{background:#7cb518}.e2bar.no b{background:#e0662b}
-.e2ed{padding:0;overflow:hidden}
-.e2tb{display:flex;gap:10px;flex-wrap:wrap;padding:8px 10px;background:#f7f8f3;border-bottom:1.5px solid #e3e6dc;position:sticky;top:58px;z-index:5}
-.e2tb .g{display:flex;gap:2px;padding-inline-end:10px;border-inline-end:1px solid #dcdfd2}.e2tb .g:last-child{border:0}
-.e2tb button{border:0;background:none;min-width:34px;height:34px;padding:0 9px;border-radius:8px;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer;color:#0b0d0a}.e2tb button:hover{background:#e8ebdf}
-.e2pn{display:grid;grid-template-columns:1fr 1fr;min-height:62vh}.e2pn.edit,.e2pn.prev{grid-template-columns:1fr}
-.e2bd{border:0!important;outline:0;resize:vertical;min-height:62vh;padding:18px 20px!important;font-size:17px!important;line-height:2;font-family:inherit;border-radius:0!important;box-shadow:none!important;background:#fff!important}
-.e2pn.split .e2bd{border-inline-end:1.5px solid #e3e6dc!important}
-.e2pv{padding:18px 22px;overflow:auto;max-height:80vh;background:#fcfdfa}.e2pvh h1{font-size:26px;line-height:1.5;margin:6px 0}.e2pvh small{color:#5b7c00;font-weight:800}.e2ex{font-size:17px;color:#444;line-height:1.8}.e2pvh figure{margin:12px 0}.e2pvh img{width:100%;border-radius:10px}.e2pvh figcaption{font-size:13px;color:#6b7360;margin-top:6px}
-.e2sb{display:flex;gap:16px;flex-wrap:wrap;padding:8px 16px;background:#f7f8f3;border-top:1.5px solid #e3e6dc;font-size:12.5px;color:#6b7360}.e2sb .ok{color:#2f7a12;font-weight:800}
-.e2tabs{display:flex;background:#fff;border:1.5px solid #e3e6dc;border-radius:12px;padding:4px;gap:2px}.e2tabs button{flex:1;border:0;background:none;padding:8px 4px;font-family:inherit;font-weight:800;font-size:13.5px;border-radius:9px;cursor:pointer;display:flex;gap:6px;justify-content:center;align-items:center}.e2tabs button.on{background:#0b0d0a;color:#C4F019}
-.e2sc{font-style:normal;font-size:11px;padding:1px 7px;border-radius:99px;background:#eef0ea;color:#0b0d0a}.e2sc.g{background:#C4F019}.e2sc.m{background:#ffd966}.e2sc.r{background:#ffb4a2}
-.e2sw{flex-direction:row!important;align-items:flex-start;gap:10px!important;padding:8px 10px;background:#f7f8f3;border-radius:10px}.e2sw input{margin-top:4px}.e2sw span{display:flex;flex-direction:column}.e2sw small{font-weight:500;color:#7a8270;font-size:12px}
-.e2qs{display:flex;gap:6px;flex-wrap:wrap}
-.e2ck{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;font-size:13.5px}.e2ck li{display:flex;gap:8px;align-items:center}.e2ck b{width:20px;height:20px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;background:#eef0ea}.e2ck .ok b{background:#C4F019}.e2ck .no b{background:#ffb4a2}.e2ck .wr b{background:#ffe08a}
-.e2gg{border:1px solid #e3e6dc;border-radius:10px;padding:12px;background:#fff;direction:rtl}.e2gg small{color:#2f7a12;font-size:12px;display:block;direction:ltr;text-align:right}.e2gg b{display:block;color:#1a0dab;font-size:17.5px;font-weight:600;margin:3px 0;line-height:1.4}.e2gg p{margin:0;color:#4d5156;font-size:13.5px;line-height:1.6}
-.e2sr{display:flex;gap:12px;align-items:flex-start}.e2big{min-width:70px;text-align:center;font-size:28px;font-weight:900;padding:10px 6px;border-radius:12px;background:#eef0ea}.e2big small{display:block;font-size:12px}.e2big.g{background:#C4F019}.e2big.m{background:#ffe08a}.e2big.r{background:#ffb4a2}
-.e2so{border:1px solid #e3e6dc;border-radius:10px;overflow:hidden}.e2so img{width:100%;aspect-ratio:1.91/1;object-fit:cover;display:block}.e2so div:last-child{padding:8px 10px}.e2so small{display:block;color:#7a8270;font-size:11.5px}.e2np{aspect-ratio:1.91/1;background:#eef0ea;display:flex;align-items:center;justify-content:center;color:#7a8270}
-.e2cv{aspect-ratio:16/9;background:#eef0ea;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#7a8270;font-size:13px}.e2cv img{width:100%;height:100%;object-fit:cover}
-.e2cats{display:flex;flex-wrap:wrap;gap:6px}.e2cats button{border:1.5px solid #d9ddcf;background:#fff;border-radius:99px;padding:5px 14px;font-family:inherit;font-weight:800;font-size:13px;cursor:pointer}.e2cats button.on{background:#0b0d0a;color:#C4F019;border-color:#0b0d0a}
-.e2tg{display:flex;flex-wrap:wrap;gap:6px}.e2tg span{background:#eef0ea;border-radius:99px;padding:3px 4px 3px 12px;font-size:13px;font-weight:700;display:inline-flex;gap:4px;align-items:center}.e2tg span.k{background:#e6f7c0}.e2tg button{border:0;background:none;cursor:pointer;font-size:16px;line-height:1;color:#6b7360}
-.e2sg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.e2sg button{border:1px dashed #b9bfab;background:#fff;border-radius:99px;padding:3px 10px;font-family:inherit;font-size:12.5px;cursor:pointer}
-.e2md{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px}.e2mb{background:#fff;border-radius:16px;width:min(920px,100%);max-height:86vh;overflow:auto;padding:16px}.e2mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-.e2mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.e2mg button{border:1.5px solid #e3e6dc;background:#fff;border-radius:10px;padding:0;overflow:hidden;cursor:pointer;text-align:start;font-family:inherit}.e2mg button:hover{border-color:#0b0d0a}.e2mg img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block}.e2mg small{display:block;padding:5px 8px;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.e2.foc{position:fixed;inset:0;z-index:90;background:#f4f6ee;padding:12px 20px;overflow:auto}.e2.foc .e2s{display:none}.e2.foc .e2g{grid-template-columns:1fr;max-width:1100px;margin:0 auto;width:100%}
-@media(max-width:1000px){.e2g{grid-template-columns:1fr}.e2s{position:static;max-height:none}.e2pn{grid-template-columns:1fr}.e2tb{top:0}.e2t{font-size:22px!important}}
-
-.e2{max-width:none}
-.e2top{background:rgba(255,255,255,.92);border-bottom:1px solid #e8eadf;padding:10px 4px;margin:0 -4px}
-.e2top .b{border-radius:99px}.e2set.on{background:#0b0d0a;color:#C4F019}.e2dot{display:inline-block;width:7px;height:7px;border-radius:9px;background:#e0662b;margin-inline-start:6px}
-.e2g{display:block;position:relative}.e2m{max-width:860px;margin:0 auto;gap:0}
-.e2card.e2h{background:none;border:0;padding:34px 0 6px}
-.e2t{font-size:40px!important;font-weight:900;line-height:1.35;letter-spacing:-.3px}.e2t::placeholder{color:#c3c8b8}
-.e2x{background:none!important;padding:6px 0!important;font-size:19px;color:#555;border-bottom:1px solid #ecefe4!important;border-radius:0!important}
-.e2cn{opacity:.55;font-size:11.5px}.e2cn .e2bar{max-width:90px;flex:none}
-.e2card.e2ed{background:#fff;border:0;border-radius:0;box-shadow:none;overflow:visible;margin-top:14px}
-.e2tb{top:54px;background:#fff;border:1px solid #e8eadf;border-radius:12px;padding:5px 8px;gap:6px;box-shadow:0 4px 18px rgba(0,0,0,.05);justify-content:center}
-.e2tb .g{border-inline-end-color:#eceee4}
-.e2bd{padding:26px 2px!important;font-size:20px!important;line-height:2.1;min-height:70vh;resize:none;background:none!important}
-.e2pv{padding:10px 0;max-height:none;background:none}
-.e2sb{border:0;background:none;padding:10px 2px;color:#9aa08c;position:sticky;bottom:0;background:rgba(255,255,255,.9)}
-.e2s{position:fixed;top:0;bottom:0;left:0;width:380px;max-width:92vw;max-height:none;background:#f7f8f3;z-index:60;padding:14px;box-shadow:8px 0 40px rgba(0,0,0,.18);overflow:auto;animation:e2in .22s ease both}
-@keyframes e2in{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}
-.e2.foc .e2g{max-width:none}
-@media(max-width:1000px){.e2m{max-width:100%}.e2t{font-size:26px!important}}
-.lkh{margin:18px 0 8px;font-size:15px;font-weight:900}
-.lkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
-.lkc{display:flex!important;flex-direction:row!important;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1.5px solid #e3e6dc;border-radius:12px;padding:10px 12px;cursor:pointer}
-.lkc:hover{border-color:#0b0d0a}.lkn{font-weight:800;font-size:14px}
-.lkv{display:flex;align-items:center;gap:10px;direction:ltr}.lkv code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:#4a5340;background:#f2f4ec;padding:3px 8px;border-radius:6px;unicode-bidi:isolate}
-.lksw{position:relative;width:34px;height:34px;border-radius:10px;border:2px solid #fff;box-shadow:0 0 0 1.5px #c9cdbd;overflow:hidden;flex:none}
-.lksw input{position:absolute;inset:-8px;width:60px;height:60px;opacity:0;cursor:pointer;padding:0;border:0}
-.lkup{display:inline-flex;align-items:center;cursor:pointer;background:#0b0d0a;color:#C4F019;border-color:#0b0d0a}
-`;
 
 function Cats({ d, load, say }) {
   const [c, setC] = useState(d.cats);
@@ -1007,6 +746,14 @@ details{background:#fff;padding:12px;margin-top:12px}summary{cursor:pointer;font
 .st{border-radius:99px;padding:3px 12px}
 @media(max-width:1100px){.dg3{grid-template-columns:1fr 1fr}.dg3>:first-child{grid-column:1/-1}}
 @media(max-width:800px){.dg3,.dg2{grid-template-columns:1fr}.hero2{padding:20px}.hero2 h2{font-size:24px}.ct{padding:14px}}
+.lkh{margin:18px 0 8px;font-size:15px;font-weight:900}
+.lkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.lkc{display:flex!important;flex-direction:row!important;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1.5px solid #e3e6dc;border-radius:12px;padding:10px 12px;cursor:pointer}
+.lkc:hover{border-color:#0b0d0a}.lkn{font-weight:800;font-size:14px}
+.lkv{display:flex;align-items:center;gap:10px;direction:ltr}.lkv code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:#4a5340;background:#f2f4ec;padding:3px 8px;border-radius:6px;unicode-bidi:isolate}
+.lksw{position:relative;width:34px;height:34px;border-radius:10px;border:2px solid #fff;box-shadow:0 0 0 1.5px #c9cdbd;overflow:hidden;flex:none}
+.lksw input{position:absolute;inset:-8px;width:60px;height:60px;opacity:0;cursor:pointer;padding:0;border:0}
+.lkup{display:inline-flex;align-items:center;cursor:pointer;background:#0b0d0a;color:#C4F019;border-color:#0b0d0a}
 `;
 
 
