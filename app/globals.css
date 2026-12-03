@@ -184,7 +184,7 @@ img{max-width:100%;display:block}
 .lead{min-height:440px}
 .lead h1{text-wrap:balance}
 .rows .row .t{width:220px}
-.art{max-width:780px}.body{font-size:18px}
+.art{max-width:780px}.body{font-size:calc(18px*var(--fs,1))}
 .art h1{text-wrap:balance}
 [data-theme=dark] .btn{background:var(--primary);color:#0b0d0a;border-color:var(--primary)}
 [data-theme=dark] .share a:hover,[data-theme=dark] .share button:hover{background:var(--primary);color:#0b0d0a}
@@ -238,7 +238,7 @@ body,.card,.tick,.hdr{transition:background-color .25s,color .25s}
  .lead .ov{padding:50px 16px 16px}.lead h1{font-size:23px}.lead{min-height:300px}
  .sh h2{font-size:17px}.card h3{font-size:16px}
  .rows .row{gap:12px}.rows .row .t{width:110px}.rows .row h3{font-size:15.5px}.rows .row p{display:none}
- .body{font-size:17px}.body blockquote{font-size:18px;padding:12px 16px}.body h2{font-size:22px}
+ .body{font-size:calc(17px*var(--fs,1))}.body blockquote{font-size:18px;padding:12px 16px}.body h2{font-size:22px}
  .stats b{font-size:28px}.nl h3{font-size:21px}.sec{padding:22px 0}
  .mt{grid-template-columns:1fr 78px 1fr;padding:10px}.tm b{font-size:13px}
  .aip{inset-inline:12px;width:auto;bottom:70px;height:70dvh}
