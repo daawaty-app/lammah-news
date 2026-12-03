@@ -183,6 +183,22 @@ export async function POST(req, { params }) {
       if (!/^[\w-]{4,40}$/.test(id) || !m || m[2].length > 1500000) return bad('صورة غير صالحة');
       await set('lm:img:' + id, m[1] + '|' + m[2]); return ok();
     }
+    case 'img.gc': {
+      if (me.role !== 'owner') return bad('للمالك فقط', 403);
+      const ids = [].concat(b.ids || []).map(String).filter((x) => /^[\w-]{4,40}$/.test(x));
+      if (!ids.length || ids.length > 200) return bad('قائمة غير صالحة');
+      const origin = new URL(req.url).origin;
+      const out = { checked: 0, deleted: 0, kept: 0, bytes: 0, fails: [] };
+      for (const id of ids) {
+        let head = null; try { head = await fetch(origin + '/imgs/' + id + '.jpg', { method: 'HEAD', cache: 'no-store' }); } catch {}
+        if (!head || !head.ok) { out.kept++; out.fails.push(id); continue; }
+        out.checked++;
+        const raw = await get('lm:img:' + id); out.bytes += (raw || '').length;
+        await del('lm:img:' + id); out.deleted++;
+      }
+      await audit(me.user, me.role, 'img.gc', out.deleted + '/' + ids.length);
+      return ok(out);
+    }
     case 'reset.samples': { const l = await D.allArticles(); for (const a of l.filter((x) => x.sample)) { await trashPut('article', a, a.title, me.user); await D.deleteArticle(a.id); } return ok(); }
     case 'trash.list': {
       const okKind = (k) => !perms || (k === 'article' && can('articles.delete')) || (k === 'media' && can('media.delete')) || ((k === 'msg' || k === 'sub') && can('inbox'));
