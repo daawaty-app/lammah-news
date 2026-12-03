@@ -272,7 +272,7 @@ async function wikiLead(q, lang) {
 function cm(p) {
   const ii = p.imageinfo && p.imageinfo[0]; if (!ii) return null; const m = ii.extmetadata || {};
   if (!/^image\/(jpeg|png|webp)/.test(ii.mime || '')) return null;
-  return { src: 'commons', id: p.title, title: stripH(p.title.replace(/^File:/, '').replace(/\.\w+$/, '')), thumb: ii.thumburl, w: ii.width, h: ii.height, author: stripH(m.Artist && m.Artist.value) || 'Wikimedia Commons', lic: stripH(m.LicenseShortName && m.LicenseShortName.value) || '', page: ii.descriptionshorturl || ('https://commons.wikimedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_'))), from: 'Wikimedia Commons' };
+  return { src: 'commons', id: p.title, title: stripH(p.title.replace(/^File:/, '').replace(/\.\w+$/, '')), thumb: ii.thumburl, w: ii.width, h: ii.height, author: stripH(m.Artist && m.Artist.value).replace(/\s*\((talk|User talk)[^)]*\)\s*$/i, '').replace(/^User:/, '').slice(0, 80) || 'Wikimedia Commons', lic: stripH(m.LicenseShortName && m.LicenseShortName.value) || '', page: 'https://commons.wikimedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_')), from: 'Wikimedia Commons' };
 }
 const CIP = 'imageinfo&iiprop=url|size|mime|extmetadata&iiextmetadatafilter=Artist|LicenseShortName&iiurlwidth=360';
 async function commonsSearch(q) {
