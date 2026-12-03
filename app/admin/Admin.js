@@ -330,7 +330,7 @@ const stripH = (s) => String(s || '').replace(/<[^>]*>/g, '').replace(/&amp;/g, 
 function Editor({ d, load, say, edit, setEdit }) {
   const blank = { title: '', slug: '', excerpt: '', body: '', category: d.cats[0]?.id || 'news', author: d.authors[0]?.id || 'lammah', tags: [], image: '', status: 'draft', featured: false, breaking: false, seoTitle: '', seoDesc: '', publishedAt: 0, notes: '' };
   const [a, setA] = useState(edit.id ? null : blank);
-  const [view, setView] = useState('split'); const [tab, setTab] = useState('pub'); const [busy, setBusy] = useState(false);
+  const [view, setView] = useState('edit'); const [side, setSide] = useState(false); const [tab, setTab] = useState('pub'); const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false); const [savedAt, setSavedAt] = useState(0); const [focus, setFocus] = useState(false);
   const [tagIn, setTagIn] = useState(''); const [lib, setLib] = useState(false); const [undo, setUndo] = useState(null); const [bak, setBak] = useState(null);
   const [wasPub, setWasPub] = useState(false); const [fetching, setFetching] = useState(false);
@@ -419,14 +419,15 @@ function Editor({ d, load, say, edit, setEdit }) {
       <button className="b bg" onClick={back}>→ المقالات</button>
       <span className={'e2pill ' + a.status}>{STATUS[a.status]}</span><span className={'e2st' + (dirty ? ' dr' : '')}>{stateTxt}</span>
       <div className="e2sp" />
-      <div className="e2seg" title="طريقة العرض"><button className={view === 'edit' ? 'on' : ''} onClick={() => setView('edit')}>كتابة</button><button className={view === 'split' ? 'on' : ''} onClick={() => setView('split')}>مقسوم</button><button className={view === 'prev' ? 'on' : ''} onClick={() => setView('prev')}>معاينة</button></div>
+      <div className="e2seg" title="طريقة العرض"><button className={view === 'edit' ? 'on' : ''} onClick={() => setView('edit')}>كتابة</button><button className={view === 'prev' ? 'on' : ''} onClick={() => setView('prev')}>معاينة</button></div>
+      <button className={'b e2set' + (side ? ' on' : '')} onClick={() => setSide(!side)}>⚙ الإعدادات{!side && blockers.length > 0 && <u className="e2dot" />}</button>
       <button className={'b e2ic' + (focus ? ' on' : '')} onClick={() => setFocus(!focus)} title="وضع التركيز (Esc للخروج)">⛶</button>
       {a.id && wasPub && <a className="b" href={`/article/${a.slug}`} target="_blank">عرض على الموقع ↗</a>}
       {!wasPub && a.status !== 'draft' && <button className="b" disabled={busy} onClick={() => save('draft')}>حفظ كمسودة</button>}
       <button className="b pri" disabled={busy} onClick={() => save()}>{prim}</button>
     </div>
     {bak && <div className="e2bak">لقينا نسخة أحدث محفوظة على جهازك ({new Date(bak.t).toLocaleString('ar-EG')}). <button className="b" onClick={() => { setA(bak.a); setDirty(true); setBak(null); }}>استرجاعها</button><button className="b bg" onClick={() => { try { localStorage.removeItem(bkKey); } catch {} setBak(null); }}>تجاهل</button></div>}
-    <div className="e2g">
+    <div className={'e2g' + (side ? ' sd' : '')}>
       <div className="e2m">
         <div className="e2card e2h">
           <input className="e2t" placeholder="عنوان المقال" value={a.title} onChange={(e) => S('title', e.target.value)} />
@@ -450,7 +451,7 @@ function Editor({ d, load, say, edit, setEdit }) {
           <div className="e2sb"><span className={words >= 300 ? 'ok' : ''}>{words.toLocaleString('ar-EG')} كلمة</span><span>{body.length.toLocaleString('ar-EG')} حرف</span><span>≈ {Math.max(1, Math.round(words / 200)).toLocaleString('ar-EG')} د قراءة</span><span>{(body.match(/^##\s/gm) || []).length.toLocaleString('ar-EG')} عناوين فرعية</span><span>{(body.match(/!\[/g) || []).length.toLocaleString('ar-EG')} صور</span></div>
         </div>
       </div>
-      <div className="e2s">
+      {side && <div className="e2s">
         <div className="e2tabs">{[['pub', 'النشر'], ['seo', 'SEO'], ['img', 'الصورة'], ['tax', 'التصنيف']].map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}{k === 'seo' && <em className={'e2sc ' + seoCls(rep.score)}>{rep.score.toLocaleString('ar-EG')}</em>}</button>)}</div>
         {tab === 'pub' && <div className="e2card">
           <h4>حالة المقال</h4>
@@ -500,13 +501,31 @@ function Editor({ d, load, say, edit, setEdit }) {
           <input placeholder="اكتب وسم واضغط Enter" value={tagIn} onChange={(e) => setTagIn(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',' || e.key === '،') { e.preventDefault(); addTag(tagIn); } }} onBlur={() => addTag(tagIn)} />
           {sugg.length > 0 && <div className="e2sg"><small>مقترحة:</small>{sugg.map((t) => <button key={t} onClick={() => addTag(t)}>+ {t}</button>)}</div>}
         </div>}
-      </div>
+      </div>}
     </div>
     {lib && <div className="e2md" onClick={() => setLib(false)}><div className="e2mb" onClick={(e) => e.stopPropagation()}><div className="e2mh"><b>مكتبة الصور</b><button className="b bg" onClick={() => setLib(false)}>إغلاق</button></div><div className="e2mg">{d.media.map((m) => <button key={m.id} onClick={() => { if (lib === 'cover') S('image', m.url); else ins(`\n\n![وصف الصورة](${m.url})\n\n`); setLib(false); }}><img src={m.url} alt="" loading="lazy" /><small>{m.name}</small></button>)}{!d.media.length && <p className="mt">المكتبة فاضية.</p>}</div></div></div>}
   </div>);
 }
 
 const E2_CSS = `
+.e2{max-width:none}
+.e2top{background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid #e8eadf;padding:10px 4px;margin:0 -4px}
+.e2top .b{border-radius:99px}.e2set.on{background:#0b0d0a;color:#C4F019}.e2dot{display:inline-block;width:7px;height:7px;border-radius:9px;background:#e0662b;margin-inline-start:6px}
+.e2g{display:block;position:relative}.e2m{max-width:860px;margin:0 auto;gap:0}
+.e2card.e2h{background:none;border:0;padding:34px 0 6px}
+.e2t{font-size:40px!important;font-weight:900;line-height:1.35;letter-spacing:-.3px}.e2t::placeholder{color:#c3c8b8}
+.e2x{background:none!important;padding:6px 0!important;font-size:19px;color:#555;border-bottom:1px solid #ecefe4!important;border-radius:0!important}
+.e2cn{opacity:.55;font-size:11.5px}.e2cn .e2bar{max-width:90px;flex:none}
+.e2card.e2ed{background:#fff;border:0;border-radius:0;box-shadow:none;overflow:visible;margin-top:14px}
+.e2tb{top:54px;background:#fff;border:1px solid #e8eadf;border-radius:12px;padding:5px 8px;gap:6px;box-shadow:0 4px 18px rgba(0,0,0,.05);justify-content:center}
+.e2tb .g{border-inline-end-color:#eceee4}
+.e2bd{padding:26px 2px!important;font-size:20px!important;line-height:2.1;min-height:70vh;resize:none;background:none!important}
+.e2pv{padding:10px 0;max-height:none;background:none}
+.e2sb{border:0;background:none;padding:10px 2px;color:#9aa08c;position:sticky;bottom:0;background:rgba(255,255,255,.9)}
+.e2s{position:fixed;top:0;bottom:0;left:0;width:380px;max-width:92vw;max-height:none;background:#f7f8f3;z-index:60;padding:14px;box-shadow:8px 0 40px rgba(0,0,0,.18);overflow:auto;animation:e2in .22s ease both}
+@keyframes e2in{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}
+.e2.foc .e2g{max-width:none}
+
 .e2{display:flex;flex-direction:column;gap:12px}
 .e2top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;top:0;z-index:20;background:#f4f6ee;padding:10px 0;border-bottom:1px solid #dfe3d4}
 .e2sp{flex:1}.e2pill{font-size:12.5px;font-weight:800;padding:3px 12px;border-radius:99px;background:#eef0ea}.e2pill.published{background:#e6f7c0;color:#3a5200}.e2pill.draft{background:#fff1c2;color:#7a5200}.e2pill.scheduled{background:#dbeafe;color:#1e40af}
