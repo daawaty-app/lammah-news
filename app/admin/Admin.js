@@ -240,9 +240,21 @@ const stripH = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, 
 async function jget(u) { const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
 async function englishNames(q) {
   if (!/[\u0600-\u06FF]/.test(q)) return [];
+  const out = [];
   try {
     const j = await jget('https://ar.wikipedia.org/w/api.php?action=query&prop=langlinks&lllang=en&redirects=1&format=json&origin=*&titles=' + encodeURIComponent(q));
-    return Object.values(j.query.pages).map((p) => p.langlinks && p.langlinks[0] && p.langlinks[0]['*']).filter(Boolean);
+    Object.values(j.query.pages).forEach((p) => p.langlinks && p.langlinks[0] && out.push(p.langlinks[0]['*']));
+  } catch (e) {}
+  try {
+    const j = await jget('https://www.wikidata.org/w/api.php?action=wbsearchentities&language=ar&uselang=en&limit=3&format=json&origin=*&search=' + encodeURIComponent(q));
+    (j.search || []).forEach((x) => x.label && out.push(x.label));
+  } catch (e) {}
+  return [...new Set(out)].slice(0, 3);
+}
+async function commonsCat(n) {
+  try {
+    const j = await jget('https://commons.wikimedia.org/w/api.php?action=query&generator=categorymembers&gcmtype=file&gcmlimit=16&format=json&origin=*&prop=' + CIP + '&gcmtitle=' + encodeURIComponent('Category:' + n));
+    return Object.values((j.query && j.query.pages) || {}).map(cm).filter(Boolean);
   } catch (e) { return []; }
 }
 async function wikiLead(q, lang) {
@@ -287,7 +299,7 @@ function FreeImgSearch({ onPick, onClose, say }) {
     try {
       const en = await englishNames(t); const names = [t, ...en];
       const leads = (await Promise.all(names.flatMap((n) => [wikiLead(n, /[\u0600-\u06FF]/.test(n) ? 'ar' : 'en')]))).flat();
-      const [lead, ...cs] = await Promise.all([commonsTitles([...new Set(leads)]), ...names.map(commonsSearch)]);
+      const [lead, ...cs] = await Promise.all([commonsTitles([...new Set(leads)]), ...names.map(commonsSearch), ...names.map(commonsCat)]);
       const ov = await openverse(en[0] || t).catch(() => []);
       const seen = new Set(); const all = [...lead, ...cs.flat(), ...ov].filter((x) => x.thumb && !seen.has(x.id) && seen.add(x.id));
       setItems(all); if (!all.length) setNote('لا توجد نتائج. جرّب اسمًا آخر أو بالإنجليزية.');
@@ -302,7 +314,7 @@ function FreeImgSearch({ onPick, onClose, say }) {
   return (<div className="fis" onClick={onClose}><div className="fisb" onClick={(e) => e.stopPropagation()}>
     <div className="fish"><b>بحث صور مجانية</b><button type="button" className="b" onClick={onClose}>إغلاق</button></div>
     <form className="fisf" onSubmit={go}><input autoFocus placeholder="اكتب اسم الشخص أو الشيء، بالعربي أو الإنجليزي" value={q} onChange={(e) => setQ(e.target.value)} /><button className="b pr" disabled={busy}>{busy ? '...' : 'بحث'}</button></form>
-    <p className="mt fisn">المصادر: ويكيميديا كومنز وOpenverse. الكريديت والترخيص يتعبّوا تلقائيًا.</p>
+    <p className="mt fisn" dir="rtl">المصادر: ويكيميديا كومنز + Openverse (مجانية). الكريديت والترخيص يتعبّوا تلقائيًا.</p>
     {note && <p className="mt">{note}</p>}
     <div className="fisg">{items.map((it) => <button type="button" key={it.src + it.id} className={'fisc' + (pick === it.id ? ' ld' : '')} onClick={() => !pick && choose(it)} title={it.title}><img src={it.thumb} alt="" loading="lazy" /><span>{it.lic || it.from}</span></button>)}</div>
   </div></div>);
