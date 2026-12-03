@@ -569,6 +569,14 @@ const E2_CSS = `
 @keyframes e2in{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}
 .e2.foc .e2g{max-width:none}
 @media(max-width:1000px){.e2m{max-width:100%}.e2t{font-size:26px!important}}
+.lkh{margin:18px 0 8px;font-size:15px;font-weight:900}
+.lkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.lkc{display:flex!important;flex-direction:row!important;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1.5px solid #e3e6dc;border-radius:12px;padding:10px 12px;cursor:pointer}
+.lkc:hover{border-color:#0b0d0a}.lkn{font-weight:800;font-size:14px}
+.lkv{display:flex;align-items:center;gap:10px;direction:ltr}.lkv code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:#4a5340;background:#f2f4ec;padding:3px 8px;border-radius:6px;unicode-bidi:isolate}
+.lksw{position:relative;width:34px;height:34px;border-radius:10px;border:2px solid #fff;box-shadow:0 0 0 1.5px #c9cdbd;overflow:hidden;flex:none}
+.lksw input{position:absolute;inset:-8px;width:60px;height:60px;opacity:0;cursor:pointer;padding:0;border:0}
+.lkup{display:inline-flex;align-items:center;cursor:pointer;background:#0b0d0a;color:#C4F019;border-color:#0b0d0a}
 `;
 
 function Cats({ d, load, say }) {
@@ -690,8 +698,8 @@ function Look({ d, load, say }) {
   return (<>
     <div className="bx"><h4>الشعار والأيقونات</h4>
       {[['logo', 'الشعار (يظهر على خلفية داكنة)'], ['favicon', 'أيقونة التبويب'], ['ogImage', 'صورة المشاركة (واتساب وفيسبوك)']].map(([k, l]) => (<div key={k} style={{ marginBottom: 10 }}><b>{l}</b>
-        <div className="fl">{s[k] && <img src={s[k]} alt="" style={{ height: 50, background: '#0b0d0a', padding: 6 }} />}<input type="file" accept="image/*" onChange={(e) => up(k, e.target.files[0])} /><button className="b" onClick={() => set(k, '/logo.png')}>الأصلي</button></div></div>))}</div>
-    <div className="bx"><h4>الألوان</h4><div className="cg">{COLORS.map(([k, l]) => (<label key={k} className="cl"><input type="color" value={s[k]} onChange={(e) => set(k, e.target.value)} /><span>{l}</span><code>{s[k]}</code></label>))}</div>
+        <div className="fl">{s[k] && <img src={s[k]} alt="" style={{ height: 50, background: '#0b0d0a', padding: 6 }} />}<label className="b lkup">رفع صورة<input hidden type="file" accept="image/*" onChange={(e) => { up(k, e.target.files[0]); e.target.value = ''; }} /></label><button className="b bg" onClick={() => set(k, '/logo.png')}>استعادة الأصلي</button></div></div>))}</div>
+    <div className="bx"><h4>الألوان</h4>{[['الوضع النهاري', COLORS.filter((c) => c[0][0] === 'c')], ['الوضع الليلي', COLORS.filter((c) => c[0][0] === 'd')]].map(([g, arr]) => (<div key={g}><h5 className="lkh">{g}</h5><div className="lkg">{arr.map(([k, l]) => (<label key={k} className="lkc"><span className="lkn">{l.replace('الوضع الليلي: ', '')}</span><span className="lkv"><code dir="ltr">{String(s[k] || '').toUpperCase()}</code><span className="lksw" style={{ background: s[k] }}><input type="color" value={s[k]} onChange={(e) => set(k, e.target.value)} /></span></span></label>))}</div></div>))}
       <Fld l="الخط"><select value={s.font} onChange={(e) => set('font', e.target.value)}>{['Cairo', 'Tajawal', 'Almarai', 'IBM Plex Sans Arabic', 'Noto Kufi Arabic', 'Readex Pro', 'El Messiri', 'Changa'].map((f) => <option key={f}>{f}</option>)}</select></Fld></div>
     <div className="fl"><button className="b pri" onClick={save}>حفظ الشكل</button><button className="b" onClick={() => setS((x) => ({ ...x, c_primary: '#c4f019', c_dark: '#0b0d0a', c_link: '#4d6f00', c_bg: '#ffffff', c_text: '#14171a', c_muted: '#5f6b76', c_card: '#f4f5f2', c_line: '#e3e5e0', c_breaking: '#d9202c', font: 'Cairo' }))}>رجوع للألوان الأصلية</button><a className="lk" href="/" target="_blank">فتح الموقع ↗</a></div>
   </>);
