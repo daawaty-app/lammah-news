@@ -103,7 +103,7 @@ const SHI = {
   x: 'M17.800 3h3l-6.600 7.500L22 21h-6l-4.700-6.100L5.900 21h-3l7.100-8.100L2.300 3h6.100l4.300 5.600L17.800 3Zm-1 16.200h1.700L7.500 4.700H5.700l11.100 14.500Z',
   tg: 'M21.500 4.200 2.700 11.400c-.8.300-.8.800-.1 1l4.800 1.500 1.800 5.600c.2.600.4.800.9.800.4 0 .6-.2.900-.4l2.300-2.200 4.700 3.500c.9.500 1.500.2 1.700-.8L22.900 5.500c.3-1.200-.5-1.700-1.400-1.300ZM9 13.600l9.500-6c.4-.3.8-.1.500.2l-7.700 7-.3 3.200L9 13.600Z',
 };
-function FontPop() {
+export function FontPop() {
   const [o, setO] = useState(false);
   const [fs, setFs] = useState(1);
   useEffect(() => { try { setFs(parseFloat(localStorage.getItem('lm_fs') || '1') || 1); } catch (e) {} }, []);
@@ -133,7 +133,6 @@ export function Share({ url, title }) {
       <button type="button" className="sh-pr" aria-label="طباعة المقال" title="طباعة المقال" onClick={() => window.print()}>
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9V3h12v6" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><rect x="6" y="14" width="12" height="8" /></svg>
       </button>
-      <FontPop />
       {c && <span className="shtoast" role="status">تم النسخ</span>}
     </div>
   );

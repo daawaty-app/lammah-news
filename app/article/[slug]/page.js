@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { getSettings, getCats, getAuthors, publishedArticles, getArticleBySlug, siteUrl, fmtDT } from '@/lib/data';
 import { md, readMins, plain } from '@/lib/md';
 import { Card, CatTag, BrkBadge, Bds, dt, AdBanner } from '@/components/Parts';
-import { Share, ViewTracker, ImgInfo } from '@/components/Client';
+import { Share, ViewTracker, ImgInfo, FontPop } from '@/components/Client';
 
 export const revalidate = 300;
 
@@ -33,6 +33,7 @@ export default async function Article({ params }) {
     <div className="byl meta">
       {au && <Link href={`/author/${au.slug}`} style={{ fontWeight: 800, color: 'var(--text)' }}>{au.name}</Link>}
       <span>{fmtDT(a.publishedAt)}</span><span>قراءة {readMins(a.body).toLocaleString('ar-EG')} دقائق</span><span>{a.views.toLocaleString('ar-EG')} مشاهدة</span>
+      <FontPop />
     </div>
     <ReadTools />
     {a.image && <div className="hero-img"><img src={a.image} alt={a.title} />{(a.imgAuthor || a.imgLic) && !/^(cc0|public domain)/i.test(a.imgLic || '') && <ImgInfo title={a.imgTitle} url={a.imgUrl} author={a.imgAuthor} lic={a.imgLic} />}{a.imgCaption && <div className="img-cr">{a.imgCaption}</div>}</div>}
