@@ -84,6 +84,8 @@ img{max-width:100%;display:block}
 .mr a{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);align-items:flex-start}
 .mr a:before{counter-increment:m;content:counter(m);font-size:30px;font-weight:900;color:var(--primary);-webkit-text-stroke:1px var(--dark);line-height:1;min-width:34px}
 .mr h4{margin:0;font-size:15.5px;line-height:1.55;font-weight:800}
+.mnow{position:sticky;top:84px;margin-top:26px}
+@media(max-width:900px){.mnow{display:none}}
 .mr a:hover h4{color:var(--link)}
 /* stats */
 .stats{background:var(--dark);color:#fff}

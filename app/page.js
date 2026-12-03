@@ -26,6 +26,7 @@ export default async function Home() {
   const used = new Set([lead?.id, ...side.map((a) => a.id)]);
   const latest = arts.filter((a) => !used.has(a.id)).slice(0, 8);
   const most = [...arts].sort((a, b) => b.views - a.views).slice(0, 6);
+  const readingNow = [...arts].sort((a, b) => b.views - a.views).slice(6, 12);
   const secs = cats.map((c) => ({ c, list: arts.filter((a) => a.category === c.id).slice(0, 4) })).filter((x) => x.list.length);
   const totalViews = arts.reduce((n, a) => n + a.views, 0);
   const subs = (await subscribers()).length;
@@ -69,6 +70,10 @@ export default async function Home() {
       <aside>
         <SecHead title="الأكثر قراءة" />
         <MostRead list={most} />
+        {readingNow.length ? (<div className="mnow">
+          <SecHead title="المقالات التي يقرؤها زوارنا الآن" />
+          <MostRead list={readingNow} />
+        </div>) : null}
         {s.adSide ? <div style={{ marginTop: 24 }} dangerouslySetInnerHTML={{ __html: s.adSide }} /> : null}
       </aside>
     </div></section>
