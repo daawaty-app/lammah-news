@@ -14,7 +14,7 @@ export async function generateMetadata() {
     description: s.description,
     icons: { icon: [{ url: '/favicon.ico', sizes: '48x48' }, { url: '/icon-48.png', sizes: '48x48', type: 'image/png' }, { url: '/icon-96.png', sizes: '96x96', type: 'image/png' }, { url: '/icon-192.png', sizes: '192x192', type: 'image/png' }, { url: '/logo-512.png', sizes: '512x512', type: 'image/png' }], apple: '/apple-touch-icon.png' },
     applicationName: s.name,
-    openGraph: { title: s.name, description: s.description, siteName: s.name, locale: 'ar_EG', type: 'website', images: [s.ogImage || '/logo.png'] },
+    openGraph: { title: s.name, description: s.description, siteName: s.name, locale: 'ar_EG', type: 'website', images: [{ url: (s.ogImage || '/logo.png') + '?v=' + [...(s.ogImage || '/logo.png')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36) }] },
     twitter: { card: 'summary_large_image' },
     alternates: { canonical: '/', types: { 'application/rss+xml': '/rss.xml' } },
   };
