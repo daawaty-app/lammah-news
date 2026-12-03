@@ -24,6 +24,7 @@ export default async function Article({ params }) {
   const ld = { '@context': 'https://schema.org', '@type': 'NewsArticle', headline: (a.seoTitle || a.title).slice(0, 110), description: a.seoDesc || a.excerpt, inLanguage: 'ar', mainEntityOfPage: { '@type': 'WebPage', '@id': `${siteUrl()}/article/${encodeURIComponent(a.slug)}` }, dateModified: new Date(a.updatedAt || a.publishedAt).toISOString(), datePublished: new Date(a.publishedAt).toISOString(), author: { '@type': 'Person', name: au?.name || s.name }, publisher: { '@type': 'Organization', name: s.name, logo: { '@type': 'ImageObject', url: `${siteUrl()}/logo.png` } }, image: a.image ? [siteUrl() + a.image] : undefined };
   return (<div className="w sec"><article className="art">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: s.name, item: siteUrl() + '/' }, ...(cats.find((c) => c.slug === a.category) ? [{ '@type': 'ListItem', position: 2, name: cats.find((c) => c.slug === a.category).name, item: `${siteUrl()}/category/${a.category}` }] : []), { '@type': 'ListItem', position: 3 + 0, name: dt(a) }] }) }} />
     <div className="pr-head"><img src={s.logo || '/logo.png'} alt={s.name} /><span>{s.name} | {s.tagline}</span></div>
     <Bds a={a} cats={cats} big />
     <h1 className={"rv" + (isBrk(a) ? " brk-h" : "")}>{dt(a)}</h1>
