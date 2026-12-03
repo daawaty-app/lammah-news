@@ -297,7 +297,6 @@ async function fullFile(it) {
   for (const u of urls) { try { const r = await fetch(u); if (!r.ok) continue; const b = await r.blob(); if (b.type.startsWith('image/')) return new File([b], (it.title || 'image').slice(0, 60) + '.jpg', { type: b.type }); } catch (e) {} }
   throw new Error('تعذر تنزيل الصورة، جرّب صورة أخرى');
 }
-const FIS = () => typeof window !== 'undefined' && window.localStorage.getItem('fis') === '1';
 function FreeImgSearch({ onPick, onClose, say }) {
   const [q, setQ] = useState(''); const [items, setItems] = useState([]); const [busy, setBusy] = useState(false); const [note, setNote] = useState(''); const [pick, setPick] = useState('');
   async function go(e) {
@@ -334,7 +333,7 @@ function ImagePicker({ d, load, value, onChange, say }) {
   }
   return (<div>
     {value && <img src={value} alt="" className="pv" />}
-    <div className="fl"><button type="button" className="b" onClick={() => ref.current.click()}>رفع صورة</button><button type="button" className="b" onClick={() => setOpen(!open)}>من المكتبة</button>{FIS() && <button type="button" className="b" onClick={() => setFs(true)}>بحث صور مجانية</button>}{value && <button type="button" className="b dg" onClick={() => onChange('')}>إزالة</button>}
+    <div className="fl"><button type="button" className="b" onClick={() => ref.current.click()}>رفع صورة</button><button type="button" className="b" onClick={() => setOpen(!open)}>من المكتبة</button><button type="button" className="b" onClick={() => setFs(true)}>بحث صور مجانية</button>{value && <button type="button" className="b dg" onClick={() => onChange('')}>إزالة</button>}
       <input hidden type="file" accept="image/*" ref={ref} onChange={(e) => { up(e.target.files[0]); e.target.value = ''; }} /></div>
     <input placeholder="أو الصق رابط صورة" value={value || ''} onChange={(e) => onChange(e.target.value)} />
     {fs && <FreeImgSearch say={say} onClose={() => setFs(false)} onPick={async (it, url) => { await load(); onChange(url, it); }} />}
@@ -392,7 +391,7 @@ function Editor({ d, load, say, edit, setEdit }) {
         <button type="button" onClick={() => wrap('**')}><b>B</b></button><button type="button" onClick={() => wrap('*')}><i>I</i></button>
         <button type="button" onClick={() => line('> ')}>اقتباس</button><button type="button" onClick={() => line('- ')}>قائمة</button>
         <button type="button" onClick={() => wrap('[', '](https://)', 'النص')}>رابط</button>
-        <button type="button" onClick={() => fileRef.current.click()}>صورة</button>{FIS() && <button type="button" onClick={() => setBfs(true)}>بحث صور</button>}
+        <button type="button" onClick={() => fileRef.current.click()}>صورة</button><button type="button" onClick={() => setBfs(true)}>بحث صور</button>
         <button type="button" onClick={() => { const v = prompt('رابط يوتيوب'); const m = v && v.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{6,20})/); if (m) wrap('\n@[youtube](' + m[1] + ')\n', '', ''); }}>فيديو</button>
         <button type="button" onClick={() => { const r = formatChecked(a.body || ''); if (!r.same) return say('تم الإلغاء: التنسيق كان سيغيّر النص'); setUndo(a.body); S('body', r.text); say('تم التنسيق والنص كما هو بدون أي تغيير ✓'); }}>تنسيق المقال</button>{undo !== null && <button type="button" onClick={() => { S('body', undo); setUndo(null); }}>تراجع</button>}<button type="button" className={prev ? 'on' : ''} onClick={() => setPrev(!prev)}>{prev ? 'تحرير' : 'معاينة'}</button>
         <input hidden type="file" accept="image/*" ref={fileRef} onChange={(e) => { insImg(e.target.files[0]); e.target.value = ''; }} />
