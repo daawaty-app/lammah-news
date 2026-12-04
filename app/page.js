@@ -83,7 +83,10 @@ export default async function Home() {
     {secs.map(({ c, list }) => (
       <section className="sec" key={c.id} style={{ paddingTop: 10 }}><div className="w">
         <SecHead title={c.name} href={`/category/${c.slug}`} />
-        <div className="grid g4">{list.map((a) => <Card key={a.id} a={a} cats={cats} />)}</div>
+        <div className="csec">
+          <Link href={`/article/${list[0].slug}`} className="cbig rv"><Thumb a={list[0]} w={900} /><span className="cb"><Bds a={list[0]} cats={cats} /><h3>{dt(list[0])}</h3><p>{list[0].excerpt}</p><span className="meta">{ago(list[0].publishedAt)}</span></span></Link>
+          <div className="clist">{list.slice(1).map((a) => (<Link key={a.id} href={`/article/${a.slug}`} className="rv"><span className="t"><Thumb a={a} /></span><span><h4>{dt(a)}</h4><span className="meta">{ago(a.publishedAt)}</span></span></Link>))}</div>
+        </div>
       </div></section>
     ))}
     {s.newsletterOn && <Newsletter title={s.newsletterTitle} text={s.newsletterText} />}
