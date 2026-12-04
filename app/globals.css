@@ -463,3 +463,13 @@ h1.brk-h{border-inline-start:6px solid #D7263D;padding-inline-start:14px}
 .cbig{display:block}.cbig .cb{display:block;padding-top:12px}.cbig h3{font-size:25px;line-height:1.5;margin:4px 0 6px;font-weight:900}.cbig:hover h3{color:var(--link)}.cbig p{margin:0 0 6px;color:var(--muted)}
 .clist a{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.clist a:first-child{padding-top:0}.clist .t{flex:none;width:118px}.clist h4{margin:0 0 4px;font-size:16px;line-height:1.55;font-weight:800}.clist a:hover h4{color:var(--link)}
 @media(max-width:800px){.csec{grid-template-columns:1fr;gap:14px}.cbig h3{font-size:20px}}
+
+.hotbar{padding-top:16px;border-bottom:0;margin-bottom:0}
+.hero{position:relative}
+.lead{border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.lead .ov{padding:110px 30px 28px;background:linear-gradient(0deg,rgba(5,8,0,.94) 0%,rgba(5,8,0,.6) 55%,transparent)}
+.lead h1{font-size:38px;line-height:1.38;text-wrap:balance;border-inline-start:6px solid var(--primary);padding-inline-start:14px}
+.lead p{font-size:16.5px;max-width:92%}
+.side a{padding:16px 0}.side h4{font-size:18px;line-height:1.5}
+.side a:first-child h4{font-size:20px}
+@media(max-width:700px){.lead h1{font-size:25px;border-inline-start-width:5px}.lead .ov{padding:90px 16px 18px}}

@@ -42,6 +42,7 @@ export default async function Home() {
   return (<>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
     {false && brkA && (<div className="w"><Link href={`/article/${brkA.slug}`} className="brkband"><span className="brk-b big"><i />عاجل</span><strong>{brkA.title}</strong><em>{ago(brkA.publishedAt)}</em></Link></div>)}
+    {hot.length > 0 && (<div className="w hotbar"><b><i />الأكثر تداولًا</b><div>{hot.map((t) => <Link key={t} href={`/tag/${encodeURIComponent(t)}`}>#{t.replace(/\s+/g, '_')}</Link>)}</div></div>)}
     <section className="sec"><div className="w hero">
       <Link href={`/article/${lead.slug}`} className={"lead rv" + (lead === brkA ? " lead-brk" : "")}>
         <Thumb a={lead} w={1080} />
@@ -54,7 +55,6 @@ export default async function Home() {
         ))}
       </div>
     </div></section>
-    {hot.length > 0 && (<div className="w hotbar"><b><i />الأكثر تداولًا</b><div>{hot.map((t) => <Link key={t} href={`/tag/${encodeURIComponent(t)}`}>#{t.replace(/\s+/g, '_')}</Link>)}</div></div>)}
     {(<section className="mwrap"><div className="w"><div className="mwh"><b>مباريات اليوم</b><Link href="/matches">كل المباريات ←</Link></div>{ms.length ? <MatchesWidget initial={ms} /> : <p style={{ padding: '14px 0', color: '#777' }}>لا توجد مباريات اليوم في البطولات المتابعة. المباريات القادمة في صفحة المباريات.</p>}</div></section>)}
     {false && (
       <section className="stats"><div className="w">
