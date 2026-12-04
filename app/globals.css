@@ -450,3 +450,7 @@ h1.brk-h{border-inline-start:6px solid #D7263D;padding-inline-start:14px}
 .catmeta{margin-top:10px;font-size:14px;color:var(--muted)}.catmeta b{color:var(--dark);background:var(--primary);padding:1px 9px;font-weight:900;margin-inline-end:4px}
 .catchips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 26px}.catchips a{font-size:13.5px;font-weight:700;border:1.5px solid var(--dark);padding:3px 14px;border-radius:999px;transition:background .2s}.catchips a:hover{background:var(--primary)}
 @media(max-width:700px){.catchips{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding-inline:16px;scrollbar-width:none}.catchips a{white-space:nowrap}}
+
+.rprog{position:fixed;top:0;inset-inline:0;height:4px;z-index:120;pointer-events:none}.rprog i{display:block;height:100%;background:var(--primary);transform:scaleX(0);transform-origin:right;box-shadow:0 0 0 1px var(--dark) inset}
+.art .body p:first-of-type:first-letter{font-weight:900}
+.art .body blockquote{border-inline-start:5px solid var(--primary);background:#f6f8ee;margin:22px 0;padding:12px 18px;font-weight:700}
