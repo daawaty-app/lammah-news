@@ -66,6 +66,10 @@ export function Pager({ page, pages, base }) {
 export function AdBanner({ s }) {
   const b = s && s.banner;
   if (!b || !b.on || !b.image) return null;
-  const img = <img src={b.image} alt={b.alt || ''} loading="lazy" />;
-  return (<div className="w admb">{b.link ? <a href={b.link} target="_blank" rel="noopener sponsored">{img}</a> : img}</div>);
+  const img = <img src={b.image} alt={b.alt || 'إعلان'} loading="lazy" style={{ display: 'block', width: '100%', height: 'auto', borderRadius: 2 }} />;
+  const inner = b.link ? <a href={b.link} target="_blank" rel="noopener sponsored nofollow">{img}</a> : img;
+  return (<div className="w admb"><div style={{ position: 'relative', maxWidth: 1100, margin: '0 auto' }}>
+    <span style={{ position: 'absolute', top: 8, insetInlineStart: 8, zIndex: 2, background: 'rgba(11,13,10,.72)', color: '#fff', fontSize: 11, fontWeight: 700, lineHeight: 1.7, padding: '1px 7px', borderRadius: 3, pointerEvents: 'none' }}>إعلان</span>
+    {inner}
+  </div></div>);
 }
