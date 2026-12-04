@@ -4,8 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getSettings, getCats, getAuthors, publishedArticles, getArticleBySlug, siteUrl, fmtDT } from '@/lib/data';
 import { md, readMins, plain } from '@/lib/md';
-import { Card, CatTag, BrkBadge, Bds, dt, AdBanner, SecHead, MostRead, Row } from '@/components/Parts';
-import Progress from '@/components/Progress';
+import { Card, CatTag, BrkBadge, Bds, dt, AdBanner } from '@/components/Parts';
 import { Share, ViewTracker, ImgInfo, FontPop } from '@/components/Client';
 
 export const revalidate = 300;
@@ -22,12 +21,9 @@ export default async function Article({ params }) {
   const cats = await getCats(); const authors = await getAuthors(); const s = await getSettings();
   const au = authors.find((x) => x.id === a.author);
   const related = (await publishedArticles()).filter((x) => x.id !== a.id && (x.category === a.category || (x.tags || []).some((t) => (a.tags || []).includes(t)))).slice(0, 3);
-  const allA = await publishedArticles();
-  const most = [...allA].filter((x) => x.id !== a.id && Date.now() - (x.publishedAt || 0) < 3 * 86400000).sort((x, y) => y.views - x.views).slice(0, 6);
-  const latest = allA.filter((x) => x.id !== a.id && !related.some((r) => r.id === x.id)).slice(0, 5);
   const url = `${siteUrl()}/article/${encodeURIComponent(a.slug)}`;
   const ld = { '@context': 'https://schema.org', '@type': 'NewsArticle', headline: (a.seoTitle || a.title).slice(0, 110), description: a.seoDesc || a.excerpt, inLanguage: 'ar', mainEntityOfPage: { '@type': 'WebPage', '@id': `${siteUrl()}/article/${encodeURIComponent(a.slug)}` }, dateModified: new Date(a.updatedAt || a.publishedAt).toISOString(), datePublished: new Date(a.publishedAt).toISOString(), author: { '@type': 'Person', name: au?.name || s.name }, publisher: { '@type': 'Organization', name: s.name, logo: { '@type': 'ImageObject', url: `${siteUrl()}/logo.png` } }, image: a.image ? [siteUrl() + a.image] : undefined };
-  return (<div className="w sec"><Progress /><article className="art">
+  return (<div className="w sec"><article className="art">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: s.name, item: siteUrl() + '/' }, ...(cats.find((c) => c.slug === a.category) ? [{ '@type': 'ListItem', position: 2, name: cats.find((c) => c.slug === a.category).name, item: `${siteUrl()}/category/${a.category}` }] : []), { '@type': 'ListItem', position: 3 + 0, name: dt(a) }] }) }} />
     <div className="pr-head"><img src={s.logo || '/logo.png'} alt={s.name} /><span>{s.name} | {s.tagline}</span></div>
@@ -50,9 +46,5 @@ export default async function Article({ params }) {
     <ViewTracker id={a.id} />
   </article>
   {related.length > 0 && <div style={{ marginTop: 40 }}><div className="sh"><h2>اقرأ أيضًا</h2></div><div className="grid g3">{related.map((r) => <Card key={r.id} a={r} cats={cats} />)}</div></div>}
-  <div className="cols" style={{ marginTop: 44 }}>
-    <div><SecHead title="آخر الأخبار" href="/news" /><div className="rows">{latest.map((x) => <Row key={x.id} a={x} cats={cats} />)}</div></div>
-    <aside><SecHead title="الأكثر قراءة" /><MostRead list={most} /></aside>
-  </div>
   </div>);
 }

@@ -28,8 +28,6 @@ export default async function Home() {
   const most = [...arts].sort((a, b) => b.views - a.views).slice(0, 6);
   const readingNow = [...arts].sort((a, b) => b.views - a.views).slice(6, 12);
   const secs = cats.map((c) => ({ c, list: arts.filter((a) => a.category === c.id).slice(0, 4) })).filter((x) => x.list.length);
-  const tc = {}; for (const a of arts.filter((x) => nowT - (x.publishedAt || 0) < 3 * 86400000)) for (const t of a.tags || []) { const k = String(t).trim(); if (k) tc[k] = (tc[k] || 0) + 1; }
-  const hot = Object.entries(tc).sort((a, b) => b[1] - a[1]).slice(0, 10).map((x) => x[0]);
   const totalViews = arts.reduce((n, a) => n + a.views, 0);
   const subs = (await subscribers()).length;
   const ms = await getMatches(s.matchLeagues?.length ? s.matchLeagues : null, 0, 4);
@@ -42,7 +40,6 @@ export default async function Home() {
   return (<>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
     {false && brkA && (<div className="w"><Link href={`/article/${brkA.slug}`} className="brkband"><span className="brk-b big"><i />عاجل</span><strong>{brkA.title}</strong><em>{ago(brkA.publishedAt)}</em></Link></div>)}
-    {hot.length > 0 && (<div className="w hotbar"><b><i />الأكثر تداولًا</b><div>{hot.map((t) => <Link key={t} href={`/tag/${encodeURIComponent(t)}`}>#{t.replace(/\s+/g, '_')}</Link>)}</div></div>)}
     <section className="sec"><div className="w hero">
       <Link href={`/article/${lead.slug}`} className={"lead rv" + (lead === brkA ? " lead-brk" : "")}>
         <Thumb a={lead} w={1080} />
@@ -83,10 +80,7 @@ export default async function Home() {
     {secs.map(({ c, list }) => (
       <section className="sec" key={c.id} style={{ paddingTop: 10 }}><div className="w">
         <SecHead title={c.name} href={`/category/${c.slug}`} />
-        <div className="csec">
-          <Link href={`/article/${list[0].slug}`} className="cbig rv"><Thumb a={list[0]} w={900} /><span className="cb"><Bds a={list[0]} cats={cats} /><h3>{dt(list[0])}</h3><p>{list[0].excerpt}</p><span className="meta">{ago(list[0].publishedAt)}</span></span></Link>
-          <div className="clist">{list.slice(1).map((a) => (<Link key={a.id} href={`/article/${a.slug}`} className="rv"><span className="t"><Thumb a={a} /></span><span><h4>{dt(a)}</h4><span className="meta">{ago(a.publishedAt)}</span></span></Link>))}</div>
-        </div>
+        <div className="grid g4">{list.map((a) => <Card key={a.id} a={a} cats={cats} />)}</div>
       </div></section>
     ))}
     {s.newsletterOn && <Newsletter title={s.newsletterTitle} text={s.newsletterText} />}
