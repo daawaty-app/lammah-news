@@ -28,6 +28,8 @@ export default async function Home() {
   const most = [...arts].sort((a, b) => b.views - a.views).slice(0, 6);
   const readingNow = [...arts].sort((a, b) => b.views - a.views).slice(6, 12);
   const secs = cats.map((c) => ({ c, list: arts.filter((a) => a.category === c.id).slice(0, 4) })).filter((x) => x.list.length);
+  const tc = {}; for (const a of arts.filter((x) => nowT - (x.publishedAt || 0) < 3 * 86400000)) for (const t of a.tags || []) { const k = String(t).trim(); if (k) tc[k] = (tc[k] || 0) + 1; }
+  const hot = Object.entries(tc).sort((a, b) => b[1] - a[1]).slice(0, 10).map((x) => x[0]);
   const totalViews = arts.reduce((n, a) => n + a.views, 0);
   const subs = (await subscribers()).length;
   const ms = await getMatches(s.matchLeagues?.length ? s.matchLeagues : null, 0, 4);
@@ -52,6 +54,7 @@ export default async function Home() {
         ))}
       </div>
     </div></section>
+    {hot.length > 0 && (<div className="w hotbar"><b><i />الأكثر تداولًا</b><div>{hot.map((t) => <Link key={t} href={`/tag/${encodeURIComponent(t)}`}>#{t.replace(/\s+/g, '_')}</Link>)}</div></div>)}
     {(<section className="mwrap"><div className="w"><div className="mwh"><b>مباريات اليوم</b><Link href="/matches">كل المباريات ←</Link></div>{ms.length ? <MatchesWidget initial={ms} /> : <p style={{ padding: '14px 0', color: '#777' }}>لا توجد مباريات اليوم في البطولات المتابعة. المباريات القادمة في صفحة المباريات.</p>}</div></section>)}
     {false && (
       <section className="stats"><div className="w">

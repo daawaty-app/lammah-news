@@ -454,3 +454,7 @@ h1.brk-h{border-inline-start:6px solid #D7263D;padding-inline-start:14px}
 .rprog{position:fixed;top:0;inset-inline:0;height:4px;z-index:120;pointer-events:none}.rprog i{display:block;height:100%;background:var(--primary);transform:scaleX(0);transform-origin:right;box-shadow:0 0 0 1px var(--dark) inset}
 .art .body p:first-of-type:first-letter{font-weight:900}
 .art .body blockquote{border-inline-start:5px solid var(--primary);background:#f6f8ee;margin:22px 0;padding:12px 18px;font-weight:700}
+
+.hotbar{display:flex;align-items:center;gap:14px;padding:14px 0 6px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.hotbar b{flex:none;font-size:14px;font-weight:900;background:var(--dark);color:var(--primary);padding:3px 12px;display:flex;align-items:center;gap:7px}.hotbar b i{width:7px;height:7px;border-radius:50%;background:var(--primary)}
+.hotbar div{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:8px}.hotbar a{white-space:nowrap;font-size:13.5px;font-weight:700;border:1.5px solid var(--dark);padding:2px 13px;border-radius:999px;transition:background .2s}.hotbar a:hover{background:var(--primary)}
