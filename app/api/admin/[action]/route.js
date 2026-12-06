@@ -117,13 +117,33 @@ export async function POST(req, { params }) {
     case 'article.get': { const l = await D.allArticles(); const a = l.find((x) => x.id === b.id); if (a && perms && !can('articles.editAll') && a.createdBy !== me.user) return bad('مش مقالك', 403); return a ? ok({ article: a }) : bad('مش موجود', 404); }
     case 'article.save': {
       const a = b.article || {}; if (!a.title?.trim()) return bad('العنوان مطلوب');
-      const all = await D.allArticles(); const old = all.find((x) => x.id === a.id);
+      const all = await D.allArticles(); let old = all.find((x) => x.id === a.id);
+      const now = Date.now();
+      // Publish-time dedup: a story already on the site never gets a second URL.
+      // Same slug (with or without the -xxxx suffix) or the same normalised title inside 72h
+      // updates that article instead of creating one; a very close title is refused with 409
+      // so the caller can pass {merge: id} on purpose.
+      const normT = (t) => String(t || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+      const toks = (t) => new Set(normT(t).split(' ').filter((w) => w.length > 2));
+      const jac = (x, y) => { const A = toks(x), B = toks(y); if (!A.size || !B.size) return 0; let n = 0; A.forEach((w) => { if (B.has(w)) n++; }); return n / (A.size + B.size - n); };
+      const WIN = 72 * 3600e3;
+      const baseSlug = a.slug?.trim() ? D.slugify(a.slug) : D.slugify(a.title);
+      let merged = false;
+      if (!old && !b.force) {
+        const pool = all.filter((x) => !x.sample);
+        let dup = pool.find((x) => x.slug === baseSlug || x.slug.replace(/-[a-z0-9]{4}$/, '') === baseSlug);
+        if (!dup) { const nt = normT(a.title); dup = pool.find((x) => normT(x.title) === nt && Math.abs(now - (x.publishedAt || 0)) < WIN); }
+        if (dup) { old = dup; merged = true; }
+        else {
+          const close = pool.filter((x) => Math.abs(now - (x.publishedAt || 0)) < WIN && jac(x.title, a.title) >= 0.8).slice(0, 3);
+          if (close.length) return Response.json({ ok: false, error: 'قريب من مقال موجود — لو نفس الموضوع ابعت نفس الـ id أو force', dup: close.map((x) => ({ id: x.id, slug: x.slug, title: x.title, at: x.publishedAt })) }, { status: 409 });
+        }
+      }
       if (old && perms && !can('articles.editAll') && old.createdBy !== me.user) return bad('مش مقالك', 403);
       if (b.auto && old && old.status !== 'draft') return ok({ id: old.id, slug: old.slug, skipped: true });
       const id = old ? old.id : D.rid();
-      let slug = a.slug?.trim() ? D.slugify(a.slug) : D.slugify(a.title);
+      let slug = merged ? old.slug : (a.slug?.trim() ? D.slugify(a.slug) : D.slugify(a.title));
       if (all.some((x) => x.slug === slug && x.id !== id)) slug += '-' + id.slice(0, 4);
-      const now = Date.now();
       const out = {
         id, slug, title: a.title.trim(), excerpt: (a.excerpt || '').trim(), body: a.body || '', category: a.category || 'news',
         tags: (a.tags || []).map((t) => String(t).trim()).filter(Boolean), author: a.author || 'lammah', image: a.image || '',
@@ -137,7 +157,7 @@ export async function POST(req, { params }) {
       if (perms && !can('articles.publish')) { out.status = old ? old.status : 'draft'; }
       if (perms && !can('articles.breaking')) { out.featured = old ? !!old.featured : false; out.breaking = old ? !!old.breaking : false; out.pinnedAt = old ? old.pinnedAt || 0 : 0; }
       if (out.status === 'published' && (!old || old.status === 'draft') && !a.publishedAt) out.publishedAt = now;
-      await D.saveArticle(out); return ok({ id, slug });
+      await D.saveArticle(out); return ok({ id, slug, ...(merged ? { merged: true, mergedFrom: old.slug } : {}) });
     }
     case 'article.delete': { const all = await D.allArticles(); const tids = []; for (const id of [].concat(b.ids || b.id)) { const a = all.find((x) => x.id === id); if (!a) continue; if (perms && !can('articles.editAll') && a.createdBy !== me.user) continue; tids.push(await trashPut('article', a, a.title, me.user)); await D.deleteArticle(id); } return ok({ trashed: tids }); }
     case 'article.bulk': {

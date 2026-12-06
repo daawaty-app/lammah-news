@@ -8,6 +8,12 @@ import { Card, CatTag, BrkBadge, Bds, dt, AdBanner } from '@/components/Parts';
 import { Share, ViewTracker, ImgInfo, FontPop } from '@/components/Client';
 
 export const revalidate = 300;
+export const dynamicParams = true;
+// Prerender the newest articles at build time; every other slug renders on first request and is
+// then held in the ISR cache for 300s, or until a publish/edit purges it (lib/data purgePages).
+export async function generateStaticParams() {
+  try { return (await publishedArticles()).slice(0, 24).map((x) => ({ slug: x.slug })); } catch { return []; }
+}
 
 export async function generateMetadata({ params }) {
   const { slug } = await params; const a = await getArticleBySlug(decodeURIComponent(slug)); if (!a) return {};
@@ -22,7 +28,7 @@ export default async function Article({ params }) {
   const au = authors.find((x) => x.id === a.author);
   const related = (await publishedArticles()).filter((x) => x.id !== a.id && (x.category === a.category || (x.tags || []).some((t) => (a.tags || []).includes(t)))).slice(0, 3);
   const url = `${siteUrl()}/article/${encodeURIComponent(a.slug)}`;
-  const ld = { '@context': 'https://schema.org', '@type': 'NewsArticle', headline: (a.seoTitle || a.title).slice(0, 110), description: a.seoDesc || a.excerpt, inLanguage: 'ar', mainEntityOfPage: { '@type': 'WebPage', '@id': `${siteUrl()}/article/${encodeURIComponent(a.slug)}` }, dateModified: new Date(a.updatedAt || a.publishedAt).toISOString(), datePublished: new Date(a.publishedAt).toISOString(), author: { '@type': 'Person', name: au?.name || s.name }, publisher: { '@type': 'Organization', name: s.name, logo: { '@type': 'ImageObject', url: `${siteUrl()}/logo.png` } }, image: a.image ? [siteUrl() + a.image] : undefined };
+  const ld = { '@context': 'https://schema.org', '@type': 'NewsArticle', headline: (a.seoTitle || a.title).slice(0, 110), description: a.seoDesc || a.excerpt, inLanguage: 'ar', mainEntityOfPage: { '@type': 'WebPage', '@id': `${siteUrl()}/article/${encodeURIComponent(a.slug)}` }, dateModified: new Date(a.updatedAt || a.publishedAt).toISOString(), datePublished: new Date(a.publishedAt).toISOString(), author: { '@type': 'Person', name: au?.name || s.name }, publisher: { '@type': 'Organization', name: s.name, url: `${siteUrl()}/`, logo: { '@type': 'ImageObject', url: `${siteUrl()}/logo-512.png`, width: 512, height: 512 }, sameAs: Object.values(s.social || {}).filter((v) => /^https?:\/\//.test(v || '')) }, image: a.image ? [siteUrl() + a.image] : undefined };
   return (<div className="w sec"><article className="art">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: s.name, item: siteUrl() + '/' }, ...(cats.find((c) => c.slug === a.category) ? [{ '@type': 'ListItem', position: 2, name: cats.find((c) => c.slug === a.category).name, item: `${siteUrl()}/category/${a.category}` }] : []), { '@type': 'ListItem', position: 3 + 0, name: dt(a) }] }) }} />
