@@ -1,7 +1,7 @@
 import { isBrk } from '@/lib/brk';
 import { getCats, publishedArticles } from '@/lib/data';
 import { Row } from '@/components/Parts';
-export const metadata = { title: 'عاجل', description: 'الأخبار العاجلة أولًا بأول، بترتيب الأحدث.' };
+export const metadata = { title: 'عاجل', description: 'الأخبار العاجلة أولًا بأول، بترتيب الأحدث.', alternates: { canonical: '/breaking' } };
 export const revalidate = 60;
 export default async function Breaking() {
   const cats = await getCats();

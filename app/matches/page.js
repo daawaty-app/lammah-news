@@ -2,7 +2,7 @@ import { getSettings } from '@/lib/data';
 import { getMatches, LEAGUES } from '@/lib/matches';
 import { MatchesPage } from '@/components/Matches';
 export const revalidate = 60;
-export const metadata = { title: 'جدول المباريات', description: 'مواعيد ونتائج مباريات الدوري المصري والدوريات الأوروبية ودوري الأبطال.' };
+export const metadata = { title: 'جدول المباريات', description: 'مواعيد ونتائج مباريات الدوري المصري والدوريات الأوروبية ودوري الأبطال.', alternates: { canonical: '/matches' } };
 export default async function Page() {
   const s = await getSettings(); const ids = s.matchLeagues?.length ? s.matchLeagues : null;
   const m = await getMatches(ids);

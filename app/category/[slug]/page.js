@@ -2,7 +2,13 @@ import { notFound } from 'next/navigation';
 import { getSettings, getCats, publishedArticles } from '@/lib/data';
 import { Card, Pager } from '@/components/Parts';
 export const revalidate = 60;
-export async function generateMetadata({ params }) { const { slug } = await params; const c = (await getCats()).find((x) => x.slug === decodeURIComponent(slug)); return { title: c?.name || 'قسم', description: c?.desc }; }
+export async function generateMetadata({ params, searchParams }) {
+  const { slug } = await params; const s = decodeURIComponent(slug);
+  const c = (await getCats()).find((x) => x.slug === s);
+  const sp = (await searchParams) || {}; const page = Math.max(1, Number(sp.page) || 1);
+  const base = `/category/${encodeURIComponent(s)}`;
+  return { title: c?.name || 'قسم', description: c?.desc, alternates: { canonical: page > 1 ? `${base}?page=${page}` : base } };
+}
 export default async function Cat({ params, searchParams }) {
   const { slug } = await params; const sp = await searchParams;
   const s = await getSettings(); const cats = await getCats();

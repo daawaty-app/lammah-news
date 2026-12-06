@@ -1,6 +1,10 @@
 import { getSettings, getCats, publishedArticles } from '@/lib/data';
 import { Row, Pager } from '@/components/Parts';
-export const metadata = { title: 'آخر الأخبار' };
+export async function generateMetadata({ searchParams }) {
+  const sp = (await searchParams) || {};
+  const page = Math.max(1, Number(sp.page) || 1);
+  return { title: 'آخر الأخبار', alternates: { canonical: page > 1 ? `/news?page=${page}` : '/news' } };
+}
 export const revalidate = 60;
 export default async function News({ searchParams }) {
   const sp = await searchParams; const s = await getSettings(); const cats = await getCats();
