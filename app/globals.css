@@ -373,7 +373,7 @@ body,.card,.tick,.hdr{transition:background-color .25s,color .25s}
 .brkband em{font-style:normal;color:#aab0a0;font-size:13px;flex:none}
 .brkband:hover strong{color:var(--primary)}
 .lead .brk-b{margin-bottom:10px}
-h1.brk-h{border-inline-start:6px solid #D7263D;padding-inline-start:14px}
+h1.brk-h{border-inline-start:6px solid #D7263D;padding-inline-start:14px;line-height:1.65}
 @keyframes brkpulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
 @media(max-width:700px){.brkband{flex-wrap:wrap;gap:8px;padding:10px 12px}.brkband strong{font-size:16.5px;flex-basis:100%;order:3}.brkband em{margin-inline-start:auto}.tick b{padding:0 12px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){.brk-b i,.tick b i{animation:none}}
