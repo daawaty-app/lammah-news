@@ -57,10 +57,10 @@ export async function POST(req, { params }) {
 
   switch (action) {
     case 'bootstrap': {
-      const [settings, cats, authors, pages, arts, subs, msgs, media] = await Promise.all([D.getSettings(), D.getCats(), D.getAuthors(), D.getPages(), D.allArticles(), D.subscribers(), D.messages(), hgetall('lm:media')]);
-      return ok({ trashN: (await trashAll()).length, role: me.role, me: me.user, roleName, perms: perms ? [...perms] : null, persistent, settings, cats, authors, pages, articles: arts.filter((x) => can('articles.editAll') || x.createdBy === me.user || !perms).map((x) => { const bb = x.body || ''; const r = D.stripBody(x); r.bodyLen = bb.length; r.hasH2 = /^##\s/m.test(bb); return r; }).sort((a, b) => b.updatedAt - a.updatedAt), subs: can('inbox') ? subs : [], msgs: can('inbox') ? msgs : [], media: Object.values(media).map(J).filter(Boolean).sort((a, b) => b.at - a.at) });
+      const [settings, cats, authors, pages, arts, subs, msgs, media] = await Promise.all([D.getSettings(), D.getCats(), D.getAuthors(), D.getPages(), D.articlesIndex(), D.subscribers(), D.messages(), hgetall('lm:media')]);
+      return ok({ trashN: (await trashAll()).length, role: me.role, me: me.user, roleName, perms: perms ? [...perms] : null, persistent, settings, cats, authors, pages, articles: arts.filter((x) => can('articles.editAll') || x.createdBy === me.user || !perms).map((x) => { const r = D.stripBody(x); if (typeof r.bodyLen !== 'number') r.bodyLen = String(x.body || '').length; if (typeof r.hasH2 !== 'boolean') r.hasH2 = /^##\s/m.test(String(x.body || '')); return r; }).sort((a, b) => b.updatedAt - a.updatedAt), subs: can('inbox') ? subs : [], msgs: can('inbox') ? msgs : [], media: Object.values(media).map(J).filter(Boolean).sort((a, b) => b.at - a.at) });
     }
-    case 'users.list': { if (me.role !== 'owner') return bad('للمالك فقط', 403); const u = await hgetall('lm:users'); const arts = await D.allArticles(); return ok({ users: Object.entries(u).map(([k, v]) => { const x = J(v) || {}; return { user: k, name: x.name || k, role: x.role, at: x.at, last: x.last || 0, disabled: !!x.disabled, count: arts.filter((a) => a.createdBy === k).length }; }), roles: Object.entries(await hgetall('lm:roles')).map(([k, v]) => ({ id: k, ...J(v) })) }); }
+    case 'users.list': { if (me.role !== 'owner') return bad('للمالك فقط', 403); const u = await hgetall('lm:users'); const arts = await D.articlesIndex(); return ok({ users: Object.entries(u).map(([k, v]) => { const x = J(v) || {}; return { user: k, name: x.name || k, role: x.role, at: x.at, last: x.last || 0, disabled: !!x.disabled, count: arts.filter((a) => a.createdBy === k).length }; }), roles: Object.entries(await hgetall('lm:roles')).map(([k, v]) => ({ id: k, ...J(v) })) }); }
     case 'users.toggle': { if (me.role !== 'owner') return bad('للمالك فقط', 403); const x = J((await hgetall('lm:users'))[String(b.user)]); if (!x) return bad('الحساب غير موجود'); await hset('lm:users', String(b.user), JSON.stringify({ ...x, disabled: !x.disabled })); await audit(me.user, me.role, x.disabled ? 'user.enable' : 'user.disable', b.user); return ok(); }
     case 'audit.list': { const o = await hgetall('lm:audit'); const l = Object.entries(o).map(([k, v]) => ({ id: k, ...J(v) })).filter((x) => x.at).sort((a, b) => b.at - a.at); if (l.length > 400) for (const x of l.slice(400)) await hdel('lm:audit', x.id); return ok({ log: l.slice(0, 200) }); }
     case 'users.save': {
@@ -114,10 +114,10 @@ export async function POST(req, { params }) {
       if (us.some((u) => u.role === b.id)) return bad('فيه حسابات على الدور ده، غيّر دورهم الأول');
       await hdel('lm:roles', String(b.id)); return ok();
     }
-    case 'article.get': { const l = await D.allArticles(); const a = l.find((x) => x.id === b.id); if (a && perms && !can('articles.editAll') && a.createdBy !== me.user) return bad('مش مقالك', 403); return a ? ok({ article: a }) : bad('مش موجود', 404); }
+    case 'article.get': { const a = await D.articleById(b.id); if (a && perms && !can('articles.editAll') && a.createdBy !== me.user) return bad('مش مقالك', 403); return a ? ok({ article: a }) : bad('مش موجود', 404); }
     case 'article.save': {
       const a = b.article || {}; if (!a.title?.trim()) return bad('العنوان مطلوب');
-      const all = await D.allArticles(); let old = all.find((x) => x.id === a.id);
+      const all = await D.articlesIndex(); let old = all.find((x) => x.id === a.id);
       const now = Date.now();
       // Publish-time dedup: a story already on the site never gets a second URL.
       // Same slug (with or without the -xxxx suffix) or the same normalised title inside 72h
@@ -159,10 +159,9 @@ export async function POST(req, { params }) {
       if (out.status === 'published' && (!old || old.status === 'draft') && !a.publishedAt) out.publishedAt = now;
       await D.saveArticle(out); return ok({ id, slug, ...(merged ? { merged: true, mergedFrom: old.slug } : {}) });
     }
-    case 'article.delete': { const all = await D.allArticles(); const tids = []; for (const id of [].concat(b.ids || b.id)) { const a = all.find((x) => x.id === id); if (!a) continue; if (perms && !can('articles.editAll') && a.createdBy !== me.user) continue; tids.push(await trashPut('article', a, a.title, me.user)); await D.deleteArticle(id); } return ok({ trashed: tids }); }
+    case 'article.delete': { const tids = []; for (const id of [].concat(b.ids || b.id)) { const a = await D.articleById(id); if (!a) continue; if (perms && !can('articles.editAll') && a.createdBy !== me.user) continue; tids.push(await trashPut('article', a, a.title, me.user)); await D.deleteArticle(id); } return ok({ trashed: tids }); }
     case 'article.bulk': {
-      const all = await D.allArticles();
-      for (const id of b.ids || []) { const a = all.find((x) => x.id === id); if (!a) continue; if (perms && !can('articles.editAll') && a.createdBy !== me.user) continue; await D.saveArticle({ ...a, status: b.status, updatedAt: Date.now(), publishedAt: b.status === 'published' && a.status === 'draft' ? Date.now() : a.publishedAt }); }
+      for (const id of b.ids || []) { const a = await D.articleById(id); if (!a) continue; if (perms && !can('articles.editAll') && a.createdBy !== me.user) continue; await D.saveArticle({ ...a, status: b.status, updatedAt: Date.now(), publishedAt: b.status === 'published' && a.status === 'draft' ? Date.now() : a.publishedAt }); }
       return ok();
     }
     case 'settings.save': { const cur = await D.getSettings(); await D.saveSettings({ ...cur, ...b.settings }); return ok(); }
@@ -227,7 +226,7 @@ export async function POST(req, { params }) {
     }
     case 'trash.restore': {
       const all = await trashAll(); const ids = [].concat(b.ids || b.id); const done = [];
-      const arts = await D.allArticles();
+      const arts = await D.articlesIndex();
       for (const id of ids) {
         const t = all.find((x) => x.id === id); if (!t) continue;
         if (perms && !((t.kind === 'article' && can('articles.delete')) || (t.kind === 'media' && can('media.delete')) || ((t.kind === 'msg' || t.kind === 'sub') && can('inbox')))) continue;
@@ -268,8 +267,9 @@ export async function POST(req, { params }) {
       const all = await trashAll(); for (const t of all) { if (t.kind === 'media') await del('lm:img:' + t.data.id); await hdel(TR, t.id); }
       return ok({ purged: all.length });
     }
+    case 'idx.backfill': { if (me.role !== 'owner') return bad('للمالك فقط', 403); const n = await D.backfillIndexMeta(); return ok({ rows: n }); }
     case 'stats': {
-      const arts = await D.allArticles(); const pub = arts.filter((a) => a.status === 'published');
+      const arts = await D.articlesIndex(); const pub = arts.filter((a) => a.status === 'published');
       return ok({ total: arts.length, published: pub.length, drafts: arts.filter((a) => a.status === 'draft').length, views: arts.reduce((n, a) => n + a.views, 0), top: [...arts].sort((a, b) => b.views - a.views).slice(0, 8).map((a) => ({ id: a.id, title: a.title, views: a.views })) });
     }
     default: return bad('غير معروف', 404);
