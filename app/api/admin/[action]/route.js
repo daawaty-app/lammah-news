@@ -44,7 +44,7 @@ export async function POST(req, { params }) {
     if (r.v !== 2 && perms.has('media')) perms.add('media.delete');
     if (r.v !== 2 && (perms.has('articles.write') || perms.has('articles.editAll'))) perms.add('analytics');
     const need = {
-      'article.get': ['articles.write', 'articles.editAll'], 'article.save': ['articles.write', 'articles.editAll'], 'article.delete': ['articles.delete'], 'article.bulk': ['articles.publish'],
+      'article.get': ['articles.write', 'articles.editAll'], 'articles.index': ['articles.write', 'articles.editAll'], 'article.save': ['articles.write', 'articles.editAll'], 'article.delete': ['articles.delete'], 'article.bulk': ['articles.publish'],
       'media.upload': ['media'], 'media.delete': ['media.delete'], 'audit.list': ['audit'], 'cats.save': ['taxonomy'], 'authors.save': ['taxonomy'], 'pages.save': ['pages'], 'settings.save': ['settings'],
       'trash.list': ['articles.delete', 'media.delete', 'inbox'], 'trash.restore': ['articles.delete', 'media.delete', 'inbox'], 'trash.update': ['articles.delete', 'media.delete', 'inbox'], 'subs.delete': ['inbox'], 'msgs.update': ['inbox'], 'msgs.delete': ['inbox'], 'export': ['backup'], 'import': ['backup'], 'img.restore': ['backup'], 'reset.samples': ['backup'],
     };
@@ -54,12 +54,14 @@ export async function POST(req, { params }) {
   const can = (x) => !perms || perms.has(x);
   if (['article.save', 'article.delete', 'article.bulk', 'settings.save', 'cats.save', 'authors.save', 'pages.save', 'media.upload', 'media.delete', 'users.save', 'users.delete', 'roles.delete', 'import', 'export', 'reset.samples', 'trash.restore', 'trash.purge', 'trash.empty', 'trash.update', 'subs.delete', 'msgs.delete'].includes(action)) await audit(me.user, me.role, action, b.article?.title || b.title || b.id || b.user || (b.ids || []).length || '');
   const ok = (x = {}) => Response.json({ ok: true, ...x });
+  const mapArts = (arts) => arts.filter((x) => can('articles.editAll') || x.createdBy === me.user || !perms).map((x) => { const r = D.stripBody(x); if (typeof r.bodyLen !== 'number') r.bodyLen = String(x.body || '').length; if (typeof r.hasH2 !== 'boolean') r.hasH2 = /^##\s/m.test(String(x.body || '')); return r; }).sort((a, b) => b.updatedAt - a.updatedAt);
 
   switch (action) {
     case 'bootstrap': {
-      const [settings, cats, authors, pages, arts, subs, msgs, media] = await Promise.all([D.getSettings(), D.getCats(), D.getAuthors(), D.getPages(), D.articlesIndex(), D.subscribers(), D.messages(), hgetall('lm:media')]);
-      return ok({ trashN: (await trashAll()).length, role: me.role, me: me.user, roleName, perms: perms ? [...perms] : null, persistent, settings, cats, authors, pages, articles: arts.filter((x) => can('articles.editAll') || x.createdBy === me.user || !perms).map((x) => { const r = D.stripBody(x); if (typeof r.bodyLen !== 'number') r.bodyLen = String(x.body || '').length; if (typeof r.hasH2 !== 'boolean') r.hasH2 = /^##\s/m.test(String(x.body || '')); return r; }).sort((a, b) => b.updatedAt - a.updatedAt), subs: can('inbox') ? subs : [], msgs: can('inbox') ? msgs : [], media: Object.values(media).map(J).filter(Boolean).sort((a, b) => b.at - a.at) });
+      const [settings, cats, authors, pages, subs, msgs, media] = await Promise.all([D.getSettings(), D.getCats(), D.getAuthors(), D.getPages(), D.subscribers(), D.messages(), hgetall('lm:media')]);
+      return ok({ trashN: (await trashAll()).length, role: me.role, me: me.user, roleName, perms: perms ? [...perms] : null, persistent, settings, cats, authors, pages, subs: can('inbox') ? subs : [], msgs: can('inbox') ? msgs : [], media: Object.values(media).map(J).filter(Boolean).sort((a, b) => b.at - a.at) });
     }
+    case 'articles.index': { const arts = await D.articlesIndex(); return ok({ articles: mapArts(arts) }); }
     case 'users.list': { if (me.role !== 'owner') return bad('للمالك فقط', 403); const u = await hgetall('lm:users'); const arts = await D.articlesIndex(); return ok({ users: Object.entries(u).map(([k, v]) => { const x = J(v) || {}; return { user: k, name: x.name || k, role: x.role, at: x.at, last: x.last || 0, disabled: !!x.disabled, count: arts.filter((a) => a.createdBy === k).length }; }), roles: Object.entries(await hgetall('lm:roles')).map(([k, v]) => ({ id: k, ...J(v) })) }); }
     case 'users.toggle': { if (me.role !== 'owner') return bad('للمالك فقط', 403); const x = J((await hgetall('lm:users'))[String(b.user)]); if (!x) return bad('الحساب غير موجود'); await hset('lm:users', String(b.user), JSON.stringify({ ...x, disabled: !x.disabled })); await audit(me.user, me.role, x.disabled ? 'user.enable' : 'user.disable', b.user); return ok(); }
     case 'audit.list': { const o = await hgetall('lm:audit'); const l = Object.entries(o).map(([k, v]) => ({ id: k, ...J(v) })).filter((x) => x.at).sort((a, b) => b.at - a.at); if (l.length > 400) for (const x of l.slice(400)) await hdel('lm:audit', x.id); return ok({ log: l.slice(0, 200) }); }

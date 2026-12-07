@@ -65,7 +65,12 @@ function Panel() {
   useEffect(() => { try { const a = +localStorage.getItem('lm_zoom'); if (a >= 70 && a <= 160) setZ(a); setCmp(localStorage.getItem('lm_cmp') === '1'); } catch {} }, []);
   const setZoom = (v) => { const n = Math.max(70, Math.min(160, v)); setZ(n); try { localStorage.setItem('lm_zoom', n); } catch {} };
   const togCmp = () => { const n = !cmp; setCmp(n); try { localStorage.setItem('lm_cmp', n ? '1' : '0'); } catch {} };
-  const load = useCallback(async () => { const j = await api('bootstrap'); if (j.ok) setD(j); }, []);
+  const load = useCallback(async () => {
+    const j = await api('bootstrap'); if (!j.ok) return;
+    setD({ ...j, articles: [] });
+    const a = await api('articles.index');
+    if (a && a.ok && Array.isArray(a.articles)) setD((p) => (p ? { ...p, articles: a.articles } : p));
+  }, []);
   useEffect(() => { load(); }, [load]);
   const say = (m, u) => { setToast({ m, u }); clearTimeout(tt.current); tt.current = setTimeout(() => setToast(null), u && u.length ? 8000 : 2600); };
   const undo = async (ids) => { setToast(null); const j = await api('trash.restore', { ids }); await load(); say(j.ok ? 'رجّعناه ✓' : (j.error || 'تعذر التراجع')); };
