@@ -1,6 +1,6 @@
 import { getCats, publishedArticles } from '@/lib/data';
 import { Card } from '@/components/Parts';
-export const revalidate = 60;
+export const revalidate = 3600;
 export async function generateMetadata({ params }) {
   const { tag } = await params; const t = decodeURIComponent(tag);
   return { title: '#' + String(t).trim().replace(/\s+/g, '_'), alternates: { canonical: `/tag/${encodeURIComponent(t)}` } };

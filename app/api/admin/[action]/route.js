@@ -65,6 +65,39 @@ export async function POST(req, { params }) {
     case 'users.list': { if (me.role !== 'owner') return bad('للمالك فقط', 403); const u = await hgetall('lm:users'); const arts = await D.articlesIndex(); return ok({ users: Object.entries(u).map(([k, v]) => { const x = J(v) || {}; return { user: k, name: x.name || k, role: x.role, at: x.at, last: x.last || 0, disabled: !!x.disabled, count: arts.filter((a) => a.createdBy === k).length }; }), roles: Object.entries(await hgetall('lm:roles')).map(([k, v]) => ({ id: k, ...J(v) })) }); }
     case 'users.toggle': { if (me.role !== 'owner') return bad('للمالك فقط', 403); const x = J((await hgetall('lm:users'))[String(b.user)]); if (!x) return bad('الحساب غير موجود'); await hset('lm:users', String(b.user), JSON.stringify({ ...x, disabled: !x.disabled })); await audit(me.user, me.role, x.disabled ? 'user.enable' : 'user.disable', b.user); return ok(); }
     case 'audit.list': { const o = await hgetall('lm:audit'); const l = Object.entries(o).map(([k, v]) => ({ id: k, ...J(v) })).filter((x) => x.at).sort((a, b) => b.at - a.at); if (l.length > 400) for (const x of l.slice(400)) await hdel('lm:audit', x.id); return ok({ log: l.slice(0, 200) }); }
+    case 'xq.list': { const s = await D.getSettings(); return ok({ autoPub: s.autoPub || null, xAuto: s.xAuto || null, xq: await D.getXq() }); }
+    case 'xq.push': {
+      if (!can('articles.write')) return bad('غير مصرح', 403);
+      const rows = Array.isArray(b.rows) ? b.rows : [];
+      const cur = await D.getXq(); const seen = new Set(cur.map((x) => x.slug));
+      const add = rows.filter((r) => r && r.slug && !seen.has(String(r.slug))).map((r) => ({ slug: String(r.slug).slice(0, 200), title: String(r.title || '').slice(0, 240), url: String(r.url || '').slice(0, 300), at: Number(r.at) || Date.now(), status: 'pending' }));
+      const next = [...add, ...cur].slice(0, 200); await D.saveXq(next);
+      return ok({ added: add.length, total: next.length });
+    }
+    case 'xq.import': {
+      if (!can('articles.write')) return bad('غير مصرح', 403);
+      const hrs = Math.max(1, Math.min(168, Number(b.hours) || 48));
+      const since = Date.now() - hrs * 3600e3;
+      const arts = (await D.allArticles()).filter((a) => a.status === 'published' && (a.publishedAt || 0) >= since).sort((x, y) => (y.publishedAt || 0) - (x.publishedAt || 0));
+      const cur = await D.getXq(); const seen = new Set(cur.map((x) => x.slug));
+      const add = arts.filter((a) => a.slug && !seen.has(a.slug)).map((a) => ({ slug: String(a.slug).slice(0, 200), title: String(a.title || '').slice(0, 240), url: '/article/' + a.slug, at: Number(a.publishedAt) || Date.now(), status: 'pending' }));
+      const next = [...add, ...cur].slice(0, 200); await D.saveXq(next);
+      await audit(me.user, me.role, 'xq.import', add.length + ' items / ' + hrs + 'h');
+      return ok({ added: add.length, total: next.length });
+    }
+    case 'xq.mark': {
+      if (!can('articles.write')) return bad('غير مصرح', 403);
+      const st = ['pending', 'approved', 'skipped', 'posted'].includes(b.status) ? b.status : 'pending';
+      const cur = await D.getXq();
+      const next = cur.map((x) => (x.slug === String(b.slug) ? { ...x, status: st, markedAt: Date.now(), markedBy: me.user, ...(b.postUrl ? { postUrl: String(b.postUrl).slice(0, 300) } : {}) } : x));
+      await D.saveXq(next); await audit(me.user, me.role, 'xq.mark', String(b.slug) + ' ' + st);
+      return ok();
+    }
+    case 'xq.clear': {
+      if (!can('articles.write')) return bad('غير مصرح', 403);
+      const keep = (await D.getXq()).filter((x) => x.status !== 'skipped' && x.status !== 'posted');
+      await D.saveXq(keep); return ok({ total: keep.length });
+    }
     case 'users.save': {
       if (me.role !== 'owner') return bad('للمالك فقط', 403);
       const un = String(b.user || '').trim().toLowerCase(); const pw = String(b.password || '');
@@ -144,13 +177,14 @@ export async function POST(req, { params }) {
       if (old && perms && !can('articles.editAll') && old.createdBy !== me.user) return bad('مش مقالك', 403);
       if (b.auto && old && old.status !== 'draft') return ok({ id: old.id, slug: old.slug, skipped: true });
       const id = old ? old.id : D.rid();
+      const st0 = await D.getSettings();
       let slug = merged ? old.slug : (a.slug?.trim() ? D.slugify(a.slug) : D.slugify(a.title));
       if (all.some((x) => x.slug === slug && x.id !== id)) slug += '-' + id.slice(0, 4);
       const out = {
         id, slug, title: a.title.trim(), excerpt: (a.excerpt || '').trim(), body: a.body || '', category: a.category || 'news',
         tags: (a.tags || []).map((t) => String(t).trim()).filter(Boolean), author: a.author || 'lammah', image: a.image || '',
         status: ['draft', 'published', 'scheduled'].includes(a.status) ? a.status : 'draft', featured: !!a.featured, breaking: !!a.breaking, brkHours: Math.min(168, Math.max(0.25, Number(a.brkHours) || 12)),
-        pinHours: Math.max(0.25, Number(a.pinHours) || 2), pinnedAt: a.featured ? ((old && old.featured && old.pinnedAt) ? old.pinnedAt : now) : 0,
+        pinHours: Math.max(0.25, Number(a.pinHours) || Number(st0.pinHoursDefault) || 2), pinnedAt: a.featured ? ((old && old.featured && old.pinnedAt) ? old.pinnedAt : now) : 0,
         seoTitle: a.seoTitle || '', seoDesc: a.seoDesc || '', sample: false,
         imgCaption: a.imgCaption || '', notes: a.notes || '', srcName: a.srcName || '', srcUrl: a.srcUrl || '', imgNote: a.imgNote || '', imgTitle: a.imgTitle || '', imgUrl: a.imgUrl || '', imgAuthor: a.imgAuthor || '', imgLic: a.imgLic || '',
         publishedAt: a.publishedAt ? Number(a.publishedAt) : (old?.publishedAt || now), updatedAt: now,

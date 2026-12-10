@@ -1,0 +1,28 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+// Images that exist as real files under public/imgs are served straight from the CDN.
+// Each one gets an explicit rewrite (never a wildcard) so ids that only live in the
+// database still fall through to the /api/img/[id] route and keep working.
+function staticImgRewrites() {
+  try {
+    const dir = path.join(process.cwd(), 'public', 'imgs');
+    return fs.readdirSync(dir).filter((f) => f.endsWith('.jpg')).map((f) => ({ source: '/api/img/' + f.slice(0, -4), destination: '/imgs/' + f }));
+  } catch { return []; }
+}
+
+export default { reactStrictMode: true, images: { unoptimized: true }, poweredByHeader: false, experimental: { serverActions: { bodySizeLimit: '8mb' } },
+  async redirects() { return [
+    // Duplicate consolidation: the earlier, shorter copy of the Bondi anniversary story
+    // now 301s to the fuller article published later the same day.
+    { source: '/article/bondi-beach-hanukkah-attack-anniversary-we-are-one-concert-albanese-2026', destination: '/article/bondi-beach-attack-first-anniversary-commemoration-sydney-albanese-thwi', permanent: true },
+    // Duplicate consolidation: the shorter China-Russia copy (deleted 9 Dec) now 301s to the fuller article.
+    { source: '/article/china-russia-strategic-security-consultation-shoigu-wang-yi-dec8', destination: '/article/china-russia-strategic-security-consultation-beijing-dec8', permanent: true },
+  ]; },
+  async headers() { const h = [{ key: 'cache-control', value: 'public, max-age=31536000, s-maxage=31536000, immutable' }]; return [{ source: '/imgs/:path*', headers: h }, { source: '/api/img/:path*', headers: h }]; },
+  async rewrites() { return [...staticImgRewrites(),
+    { source: '/sitemap', destination: '/sitemap.xml' },
+    { source: '/sitemap_index.xml', destination: '/sitemap.xml' },
+    { source: '/sitemaps.xml', destination: '/sitemap.xml' },
+    { source: '/sitemap.xml/', destination: '/sitemap.xml' },
+  ]; } };

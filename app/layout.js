@@ -79,15 +79,7 @@ export default async function Root({ children }) {
           <div className="ftop"><div className="w"><Link href="/"><img src={s.logo || '/logo.png'} alt={s.name} /></Link></div></div>
           <div className="w fbody">
             <nav className="flinks" aria-label="روابط الموقع">
-              <Link href="/p/about">من نحن</Link>
-              <Link href="/p/identity">هويتنا</Link>
-              <Link href="/p/terms">الشروط والأحكام</Link>
-              <Link href="/p/team">فريق لماح</Link>
-              <Link href="/p/privacy">سياسة الخصوصية</Link>
-              <Link href="/p/editorial">السياسة التحريرية</Link>
-              <Link href="/p/platforms">منصاتنا</Link>
-              <Link href="/p/jobs">الوظائف</Link>
-              <Link href="/p/contact">تواصل معنا</Link>
+              {(s.footerLinks && s.footerLinks.length ? s.footerLinks : []).map((l, i) => <Link key={i} href={l.href || '/'}>{l.label}</Link>)}
               <a href="#follow">التواصل الاجتماعي</a>
             </nav>
             <h5 id="follow">تابعونا على</h5>

@@ -5,7 +5,7 @@ export async function generateMetadata({ searchParams }) {
   const page = Math.max(1, Number(sp.page) || 1);
   return { title: 'آخر الأخبار', alternates: { canonical: page > 1 ? `/news?page=${page}` : '/news' } };
 }
-export const revalidate = 60;
+export const revalidate = 300;
 export default async function News({ searchParams }) {
   const sp = await searchParams; const s = await getSettings(); const cats = await getCats();
   const all = await publishedArticles(); const per = s.postsPerPage || 12;

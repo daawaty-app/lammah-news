@@ -1,6 +1,6 @@
 import { getSettings, allArticles, isLive } from '@/lib/data';
 import { plain } from '@/lib/md';
-export const dynamic = 'force-dynamic';
+export const revalidate = 600;
 export const maxDuration = 30;
 const rate = globalThis.__lm_ai || (globalThis.__lm_ai = new Map());
 
@@ -57,5 +57,5 @@ export async function POST(req) {
 export async function GET() {
   const arts = (await allArticles()).filter(isLive); const cut = (t) => (() => { const x = t.replace(/^عاجل:\s*/, ''); const f = x.split(/[:،]/)[0].trim(); return (f.length >= 12 ? f : x).slice(0, 40); })();
   const chips = ['آخر الأخبار', ...arts.slice(0, 6).filter((a) => a.title.length > 12).slice(0, 3).map((a) => 'إيه حكاية: ' + cut(a.title))];
-  return Response.json({ chips });
+  return Response.json({ chips }, { headers: { 'cache-control': 'public, s-maxage=600, stale-while-revalidate=1200' } });
 }

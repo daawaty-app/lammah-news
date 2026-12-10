@@ -7,7 +7,7 @@ import { md, readMins, plain } from '@/lib/md';
 import { Card, CatTag, BrkBadge, Bds, dt, AdBanner } from '@/components/Parts';
 import { Share, ViewTracker, ImgInfo, FontPop } from '@/components/Client';
 
-export const revalidate = 300;
+export const revalidate = 1800;
 export const dynamicParams = true;
 // Prerender the newest articles at build time; every other slug renders on first request and is
 // then held in the ISR cache for 300s, or until a publish/edit purges it (lib/data purgePages).

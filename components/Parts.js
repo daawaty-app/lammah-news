@@ -12,10 +12,10 @@ export function BrkBadge({ a, big }) {
 }
 
 export const imgOf = (a) => a.image || '';
-export function Thumb({ a, cls = 'thumb', w = 640 }) {
+export function Thumb({ a, cls = 'thumb', w = 640, priority = false }) {
   return (
     <span className={cls} style={{ display: 'block' }}>
-      {a.image ? <img src={a.image} loading="lazy" decoding="async" alt={a.title} /> : <span className="ph" style={{ height: '100%', aspectRatio: 'auto' }}><img className="lg" src="/logo.png" alt="" /></span>}
+      {a.image ? <img src={a.image} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} decoding={priority ? 'sync' : 'async'} alt={a.title} /> : <span className="ph" style={{ height: '100%', aspectRatio: 'auto' }}><img className="lg" src="/logo.png" alt="" /></span>}
     </span>
   );
 }

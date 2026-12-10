@@ -19,7 +19,7 @@ export function MatchRow({ m }) {
 }
 function useLive(initial) {
   const [ms, setMs] = useState(initial);
-  useEffect(() => { const f = () => fetch('/api/matches').then((r) => r.json()).then((j) => j.matches && setMs(j.matches)).catch(() => {}); const i = setInterval(f, 60000); return () => clearInterval(i); }, []);
+  useEffect(() => { const f = () => fetch('/api/matches').then((r) => r.json()).then((j) => j.matches && setMs(j.matches)).catch(() => {}); const i = setInterval(f, 300000); return () => clearInterval(i); }, []);
   return ms;
 }
 export function MatchesPage({ initial, leagues }) {

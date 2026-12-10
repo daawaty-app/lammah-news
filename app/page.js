@@ -5,7 +5,7 @@ import { Newsletter } from '@/components/Client';
 import { MatchesWidget } from '@/components/Matches';
 import { getMatches } from '@/lib/matches';
 
-export const revalidate = 60;
+export const revalidate = 300;
 export async function generateMetadata() {
   const s = await getSettings();
   return { title: { absolute: s.name + ' | ' + s.tagline }, description: s.description, alternates: { canonical: '/' } };
@@ -40,9 +40,10 @@ export default async function Home() {
   return (<>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
     {false && brkA && (<div className="w"><Link href={`/article/${brkA.slug}`} className="brkband"><span className="brk-b big"><i />عاجل</span><strong>{brkA.title}</strong><em>{ago(brkA.publishedAt)}</em></Link></div>)}
+    {lead.image && <link rel="preload" as="image" href={lead.image} fetchPriority="high" />}
     <section className="sec"><div className="w hero">
-      <Link href={`/article/${lead.slug}`} className={"lead rv" + (lead === brkA ? " lead-brk" : "")}>
-        <Thumb a={lead} w={1080} />
+      <Link href={`/article/${lead.slug}`} className={"lead" + (lead === brkA ? " lead-brk" : "")}>
+        <Thumb a={lead} w={1080} priority />
         <div className="ov"><Bds a={lead} cats={cats} big /><h1>{dt(lead)}</h1><p>{lead.excerpt}</p></div>
       </Link>
       <div className="side">

@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { getSettings, getCats, publishedArticles } from '@/lib/data';
 import { Card, Pager } from '@/components/Parts';
-export const revalidate = 60;
+export const revalidate = 600;
 export async function generateMetadata({ params, searchParams }) {
   const { slug } = await params; const s = decodeURIComponent(slug);
   const c = (await getCats()).find((x) => x.slug === s);

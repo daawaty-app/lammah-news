@@ -2,7 +2,7 @@ import { getSettings } from '@/lib/data';
 import { getMatches } from '@/lib/matches';
 import { LivePage } from '@/components/Matches';
 export const metadata = { title: 'مباشر الآن', description: 'المباريات الجارية الآن بالنتيجة والدقيقة، ومباريات اليوم القادمة، وتتحدث تلقائيًا كل دقيقة.', alternates: { canonical: '/live' } };
-export const revalidate = 60;
+export const revalidate = 300;
 export default async function Page() {
   const s = await getSettings(); const ids = s.matchLeagues?.length ? s.matchLeagues : null;
   const m = await getMatches(ids, 0, 1);

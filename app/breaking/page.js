@@ -2,7 +2,7 @@ import { isBrk } from '@/lib/brk';
 import { getCats, publishedArticles } from '@/lib/data';
 import { Row } from '@/components/Parts';
 export const metadata = { title: 'عاجل', description: 'الأخبار العاجلة أولًا بأول، بترتيب الأحدث.', alternates: { canonical: '/breaking' } };
-export const revalidate = 60;
+export const revalidate = 300;
 export default async function Breaking() {
   const cats = await getCats();
   const all = (await publishedArticles()).filter((a) => isBrk(a)).sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0));
