@@ -27,7 +27,7 @@ const toLocal = (t) => { const d = new Date(t || Date.now()); d.setMinutes(d.get
 const STATUS = { published: 'منشور', draft: 'قيد التجهيز', scheduled: 'مجدول' };
 
 
-const IP = { dash: 'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10', articles: 'M5 3h10l4 4v14H5zM8 11h8M8 15h8M8 7h4', cats: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', authors: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0', media: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M9 9.5h.01', pages: 'M6 3h9l3 3v15H6zM9 10h6M9 14h6', menu: 'M4 6h16M4 12h16M4 18h16', look: 'M12 3a9 9 0 100 18c1.5 0 2-1 1.5-2-.6-1.2.2-2.5 1.6-2.5H18a3 3 0 003-3c0-5-4-10.5-9-10.5z', site: 'M12 15a3 3 0 100-6 3 3 0 000 6zM19 12l2-1-2-4-2 1a7 7 0 00-2-1l-.5-2h-5L9 7a7 7 0 00-2 1l-2-1-2 4 2 1a7 7 0 000 2l-2 1 2 4 2-1a7 7 0 002 1l.5 2h5l.5-2a7 7 0 002-1l2 1 2-4-2-1a7 7 0 000-2z', subs: 'M3 6h18v12H3zM3 7l9 7 9-7', msgs: 'M4 4h16v12H8l-4 4z', backup: 'M12 3v12M7 10l5 5 5-5M4 20h16', audit: 'M12 8v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6', users: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4' };
+const IP = { ctrl: 'M12 3v3M12 18v3M3 12h3M18 12h3M12 8a4 4 0 100 8 4 4 0 000-8z', dash: 'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10', articles: 'M5 3h10l4 4v14H5zM8 11h8M8 15h8M8 7h4', cats: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', authors: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0', media: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M9 9.5h.01', pages: 'M6 3h9l3 3v15H6zM9 10h6M9 14h6', menu: 'M4 6h16M4 12h16M4 18h16', look: 'M12 3a9 9 0 100 18c1.5 0 2-1 1.5-2-.6-1.2.2-2.5 1.6-2.5H18a3 3 0 003-3c0-5-4-10.5-9-10.5z', site: 'M12 15a3 3 0 100-6 3 3 0 000 6zM19 12l2-1-2-4-2 1a7 7 0 00-2-1l-.5-2h-5L9 7a7 7 0 00-2 1l-2-1-2 4 2 1a7 7 0 000 2l-2 1 2 4 2-1a7 7 0 002 1l.5 2h5l.5-2a7 7 0 002-1l2 1 2-4-2-1a7 7 0 000-2z', subs: 'M3 6h18v12H3zM3 7l9 7 9-7', msgs: 'M4 4h16v12H8l-4 4z', backup: 'M12 3v12M7 10l5 5 5-5M4 20h16', audit: 'M12 8v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6', users: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4' };
 const Ico = ({ k }) => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={IP[k] || IP.dash} /></svg>;
 
 export default function Admin({ authed }) {
@@ -60,28 +60,43 @@ function Login() {
 }
 
 function Panel() {
-  const [d, setD] = useState(null); const [tab, setTab] = useState('dash'); const [edit, setEdit] = useState(null); const [toast, setToast] = useState(null); const tt = useRef(null); const [nav, setNav] = useState(false); const [z, setZ] = useState(100); const [cmp, setCmp] = useState(false);
+  const [d, setD] = useState(null); const [bootErr, setBootErr] = useState(false); const [tab, setTab] = useState('dash'); const [edit, setEdit] = useState(null); const [toast, setToast] = useState(null); const tt = useRef(null); const [nav, setNav] = useState(false); const [z, setZ] = useState(100); const [cmp, setCmp] = useState(false);
   const [pw, setPw] = useState(false);
   useEffect(() => { try { const a = +localStorage.getItem('lm_zoom'); if (a >= 70 && a <= 160) setZ(a); setCmp(localStorage.getItem('lm_cmp') === '1'); } catch {} }, []);
   const setZoom = (v) => { const n = Math.max(70, Math.min(160, v)); setZ(n); try { localStorage.setItem('lm_zoom', n); } catch {} };
   const togCmp = () => { const n = !cmp; setCmp(n); try { localStorage.setItem('lm_cmp', n ? '1' : '0'); } catch {} };
   const load = useCallback(async () => {
-    const j = await api('bootstrap'); if (!j.ok) return;
-    setD({ ...j, articles: [] });
-    const a = await api('articles.index');
-    if (a && a.ok && Array.isArray(a.articles)) setD((p) => (p ? { ...p, articles: a.articles } : p));
+    let j = null;
+    try { j = await api('bootstrap'); } catch { j = null; }
+    if (!j || !j.ok) { setBootErr(true); return; }
+    setBootErr(false);
+    let cached = null;
+    try { cached = JSON.parse(sessionStorage.getItem('lm_arts') || 'null'); } catch { cached = null; }
+    const hasCache = Array.isArray(cached) && cached.length > 0;
+    setD({ ...j, articles: hasCache ? cached : [], artsLoading: !hasCache, artsErr: false });
+    for (let i = 0; i < 2; i++) {
+      try {
+        const a = await api('articles.index');
+        if (a && a.ok && Array.isArray(a.articles)) {
+          setD((p) => (p ? { ...p, articles: a.articles, artsLoading: false, artsErr: false } : p));
+          try { sessionStorage.setItem('lm_arts', JSON.stringify(a.articles)); } catch {}
+          return;
+        }
+      } catch {}
+    }
+    setD((p) => (p ? { ...p, artsLoading: false, artsErr: true } : p));
   }, []);
   useEffect(() => { load(); }, [load]);
   const say = (m, u) => { setToast({ m, u }); clearTimeout(tt.current); tt.current = setTimeout(() => setToast(null), u && u.length ? 8000 : 2600); };
   const undo = async (ids) => { setToast(null); const j = await api('trash.restore', { ids }); await load(); say(j.ok ? 'رجّعناه ✓' : (j.error || 'تعذر التراجع')); };
-  if (!d) return <div style={{ padding: 40 }}>جاري التحميل...</div>;
+  if (!d) return <div style={{ padding: 40 }}>{bootErr ? <span>تعذر تحميل اللوحة. <button className="b" onClick={() => location.reload()}>إعادة المحاولة</button></span> : 'جاري التحميل...'}</div>;
   const unread = d.msgs.filter((m) => !m.read).length;
-  const T0 = [['dash', 'الرئيسية'], ['articles', 'المقالات'], ['seo', 'جاهزية SEO'], ['cats', 'الأقسام'], ['authors', 'الكتّاب'], ['media', 'مكتبة الصور'], ['pages', 'الصفحات'], ['menu', 'القائمة والرئيسية'], ['look', 'الشكل والألوان'], ['site', 'إعدادات الموقع'], ['subs', `المشتركون (${d.subs.length})`], ['msgs', `الرسائل${unread ? ` (${unread})` : ''}`], ['trash', `سلة المهملات${d.trashN ? ` (${d.trashN})` : ''}`], ['backup', 'نسخ احتياطي'], ['audit', 'سجل النشاط']];
+  const T0 = [['ctrl', 'غرفة التحكم'], ['dash', 'الرئيسية'], ['articles', 'المقالات'], ['seo', 'جاهزية SEO'], ['cats', 'الأقسام'], ['authors', 'الكتّاب'], ['media', 'مكتبة الصور'], ['pages', 'الصفحات'], ['menu', 'القائمة والرئيسية'], ['look', 'الشكل والألوان'], ['site', 'إعدادات الموقع'], ['subs', `المشتركون (${d.subs.length})`], ['msgs', `الرسائل${unread ? ` (${unread})` : ''}`], ['trash', `سلة المهملات${d.trashN ? ` (${d.trashN})` : ''}`], ['backup', 'نسخ احتياطي'], ['audit', 'سجل النشاط']];
   const owner = d.role === 'owner';
   const P = (x) => owner || (d.perms || []).includes(x);
-  const vis = { dash: 1, articles: P('articles.write') || P('articles.editAll'), seo: P('articles.write') || P('articles.editAll'), cats: P('taxonomy'), authors: P('taxonomy'), media: P('media'), pages: P('pages'), menu: P('settings'), look: P('settings'), site: P('settings'), subs: P('inbox'), msgs: P('inbox'), trash: P('articles.delete') || P('media.delete') || P('inbox'), backup: P('backup'), audit: P('audit') };
+  const vis = { ctrl: 1, dash: 1, articles: P('articles.write') || P('articles.editAll'), seo: P('articles.write') || P('articles.editAll'), cats: P('taxonomy'), authors: P('taxonomy'), media: P('media'), pages: P('pages'), menu: P('settings'), look: P('settings'), site: P('settings'), subs: P('inbox'), msgs: P('inbox'), trash: P('articles.delete') || P('media.delete') || P('inbox'), backup: P('backup'), audit: P('audit') };
   const T = owner ? [...T0, ['users', 'الأدوار والحسابات']] : T0.filter((x) => vis[x[0]]);
-  const GRP = { dash: 'عام', articles: 'المحتوى', seo: 'المحتوى', cats: 'المحتوى', authors: 'المحتوى', media: 'المحتوى', pages: 'المحتوى', menu: 'الموقع', look: 'الموقع', site: 'الموقع', subs: 'التواصل', msgs: 'التواصل', trash: 'الإدارة', backup: 'الإدارة', audit: 'الإدارة', users: 'الإدارة' };
+  const GRP = { ctrl: 'عام', dash: 'عام', articles: 'المحتوى', seo: 'المحتوى', cats: 'المحتوى', authors: 'المحتوى', media: 'المحتوى', pages: 'المحتوى', menu: 'الموقع', look: 'الموقع', site: 'الموقع', subs: 'التواصل', msgs: 'التواصل', trash: 'الإدارة', backup: 'الإدارة', audit: 'الإدارة', users: 'الإدارة' };
   const ctx = { d, load, say, setEdit, setTab };
   return (<div className={'shell' + (cmp ? ' cmp' : '')} style={{ zoom: z / 100, '--z': z / 100 }}>
     <aside className={'sd' + (nav ? ' o' : '')}>
@@ -95,8 +110,11 @@ function Panel() {
         <div className="zm" title="تكبير وتصغير الواجهة"><button onClick={() => setZoom(z - 10)} disabled={z <= 70} aria-label="تصغير">A−</button><span onClick={() => setZoom(100)} title="رجوع للحجم الأصلي">{z.toLocaleString('ar-EG')}٪</span><button onClick={() => setZoom(z + 10)} disabled={z >= 160} aria-label="تكبير">A+</button><button className={cmp ? 'on' : ''} onClick={togCmp} title="عرض مضغوط">≡</button></div>
         <button className="b pri" onClick={() => setEdit({ id: '' })} style={P('articles.write') || P('articles.editAll') ? {} : { display: 'none' }}>+ مقال جديد</button></div>
       {!d.persistent && <div className="warn">التخزين مؤقت حاليًا (قاعدة البيانات لسه متوصلتش). أي تعديل ممكن يضيع.</div>}
+      {!edit && d.artsLoading && <div className="warn">جاري تحميل المقالات… الأرقام والقوايم هتظهر خلال ثواني.</div>}
+      {!edit && d.artsErr && <div className="warn">تعذر تحميل قايمة المقالات. <button className="b" onClick={() => load()}>إعادة المحاولة</button></div>}
       <div className="ct">
         {edit ? <Editor {...ctx} edit={edit} /> :
+          tab === 'ctrl' ? <Control {...ctx} /> :
           tab === 'dash' ? <Dash {...ctx} /> : tab === 'articles' ? <Articles {...ctx} /> : tab === 'seo' ? <Seo {...ctx} /> : tab === 'cats' ? <Cats {...ctx} /> :
           tab === 'authors' ? <Authors {...ctx} /> : tab === 'media' ? <Media {...ctx} /> : tab === 'pages' ? <Pages {...ctx} /> :
           tab === 'menu' ? <MenuTab {...ctx} /> : tab === 'look' ? <Look {...ctx} /> : tab === 'site' ? <Site {...ctx} /> :
@@ -122,7 +140,170 @@ function Donut({ rows }) {
     <text x="50" y="49" textAnchor="middle" className="dnn">{tot.toLocaleString('ar-EG')}</text><text x="50" y="63" textAnchor="middle" className="dnl">منشور</text></svg>
     <ul>{rows.map((r, i) => <li key={r.c.id}><i style={{ background: cols[i % 6] }} /><span>{r.c.name}</span><b>{r.n.toLocaleString('ar-EG')}</b></li>)}</ul></div>;
 }
-function Dash({ d, setEdit, setTab }) {
+const XST = { pending: 'في الانتظار', approved: 'موافق عليه', skipped: 'متخطّى', posted: 'اتنشر' };
+
+function Ctrl({ d, load, say }) {
+  const [s, set, save] = useSettings(d, load, say);
+  const ap = s.autoPub || { on: true, cadenceMin: 10, reviewFirst: false, note: '' };
+  const xOn = !(s.xAuto && s.xAuto.on === false);
+  const setAp = (k, v) => set('autoPub', { ...ap, [k]: v });
+  const [q, setQ] = useState(''); const [xq, setXq] = useState(null); const [busy, setBusy] = useState('');
+  const loadXq = useCallback(async () => { try { const j = await api('xq.list'); if (j.ok) setXq(j.xq || []); } catch {} }, []);
+  useEffect(() => { loadXq(); }, [loadXq]);
+  const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
+  const pub = d.articles.filter((a) => a.status === 'published').sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0));
+  const todayN = pub.filter((a) => (a.publishedAt || 0) >= dayStart.getTime()).length;
+  const lastA = pub[0];
+  const rows = (xq || []).filter((x) => !q || (x.title || '').includes(q) || (x.slug || '').includes(q));
+  const pend = (xq || []).filter((x) => x.status === 'pending').length;
+  async function imp() {
+    setBusy('imp'); const j = await api('xq.import', { hours: 48 }); setBusy('');
+    if (j.ok) { say('اتضاف ' + j.added.toLocaleString('ar-EG') + ' مقال للطابور'); loadXq(); } else say(j.error || 'تعذر الاستيراد');
+  }
+  async function mark(slug, status) {
+    setBusy(slug); const j = await api('xq.mark', { slug, status }); setBusy('');
+    if (j.ok) { setXq((p) => (p || []).map((x) => (x.slug === slug ? { ...x, status } : x))); say('تم'); } else say(j.error || 'تعذر الحفظ');
+  }
+  return (<div className="dmg">
+    <div className="bx dmx"><h4>حالة النشر الآن<small>نظرة سريعة قبل أي تحكم</small></h4>
+      <div className="dhl">
+        <div><i className={'dot ' + (ap.on ? 'g' : 'r')} /><span>النشر التلقائي</span><b>{ap.on ? 'شغّال' : 'موقوف'}</b></div>
+        <div><i className="dot g" /><span>منشور النهاردة</span><b>{todayN.toLocaleString('ar-EG')}</b></div>
+        <div><i className={'dot ' + (pend ? 'o' : 'g')} /><span>في طابور إكس</span><b>{pend.toLocaleString('ar-EG')}</b></div>
+        <div><i className="dot g" /><span>آخر نشر</span><b>{lastA ? fdate(lastA.publishedAt) : '—'}</b></div>
+      </div></div>
+    <div className="bx"><h4>النشر التلقائي<small>تحكم في الأخبار اللي بتنزل من غير تدخل</small></h4>
+      <label className="ck"><input type="checkbox" checked={!!ap.on} onChange={(e) => setAp('on', e.target.checked)} />النشر التلقائي شغّال</label>
+      <Fld l="كل قد إيه ينشر خبر جديد"><select value={ap.cadenceMin || 10} onChange={(e) => setAp('cadenceMin', Number(e.target.value))}><option value={5}>كل 5 دقايق</option><option value={10}>كل 10 دقايق</option><option value={15}>كل ربع ساعة</option><option value={30}>كل نص ساعة</option><option value={60}>كل ساعة</option></select></Fld>
+      <label className="ck"><input type="checkbox" checked={!!ap.reviewFirst} onChange={(e) => setAp('reviewFirst', e.target.checked)} />راجع قبل النشر (الخبر ينزل مسودة تستنى موافقتك)</label>
+      <Fld l="ملاحظة لفريق النشر (اختياري)"><input value={ap.note || ''} onChange={(e) => setAp('note', e.target.value)} placeholder="مثال: ركّز على أخبار مصر الاقتصادية" /></Fld>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
+        <Fld l="أقل عدد كلمات"><input type="number" min="150" max="1200" value={ap.wordsMin || 350} onChange={(e) => setAp('wordsMin', Number(e.target.value))} /></Fld>
+        <Fld l="أكثر عدد كلمات"><input type="number" min="200" max="1500" value={ap.wordsMax || 450} onChange={(e) => setAp('wordsMax', Number(e.target.value))} /></Fld>
+        <Fld l="مدة تثبيت العاجل في الهيرو (ساعة)"><input type="number" min="0.25" max="72" step="0.25" value={ap.pinHoursDefault || 2} onChange={(e) => setAp('pinHoursDefault', Number(e.target.value))} /></Fld>
+      </div>
+      <p className="mt" style={{ gridColumn: '1 / -1' }}>الإيقاع الحالي: {(ap.cadenceMin || 10).toLocaleString('ar-EG')} دقيقة بين كل خبر — يعني حوالي {Math.round(1440 / (ap.cadenceMin || 10)).toLocaleString('ar-EG')} خبر في اليوم. طول المقال المستهدف: {(ap.wordsMin || 350).toLocaleString('ar-EG')}–{(ap.wordsMax || 450).toLocaleString('ar-EG')} كلمة، بمعلومة إضافية من المصدر مش حشو.</p>
+      <div className="dmsv"><button className="b pri" onClick={save}>حفظ إعدادات النشر</button></div></div>
+    <div className="bx"><h4>طابور إكس (@bylammah)<small>المقالات المستنية النشر على إكس — وافق أو تخطّى</small></h4>
+      <label className="ck"><input type="checkbox" checked={xOn} onChange={(e) => { set('xAuto', { ...(s.xAuto || {}), on: e.target.checked }); }} />النشر على إكس شغّال<small style={{ display: 'block', fontWeight: 400, color: '#6b7560', marginInlineStart: 24 }}>لما تقفله، الطابور بيسيب مكانه ومفيش أي بوست بينزل على إكس.</small></label>
+      <div className="fl"><input placeholder="بحث في الطابور" value={q} onChange={(e) => setQ(e.target.value)} /><button className="b" onClick={loadXq}>تحديث</button><button className="b" disabled={busy === 'imp'} onClick={imp}>استيراد 48 ساعة</button><button className="b pri" onClick={save}>حفظ مفتاح إكس</button></div>
+      {xq === null ? <p className="mt">جاري التحميل...</p> : rows.length ? rows.map((x) => (<div className="rw" key={x.slug}><div><span>{x.title}</span><small>{fdate(x.at)} · {x.slug}</small></div>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}><em className={'st ' + (x.status === 'posted' ? 'published' : x.status === 'pending' ? 'draft' : '')}>{XST[x.status] || x.status}</em>
+          {x.status === 'pending' && <><button className="b pri" disabled={busy === x.slug} onClick={() => mark(x.slug, 'approved')}>موافقة</button><button className="b dg" disabled={busy === x.slug} onClick={() => mark(x.slug, 'skipped')}>تخطّي</button></>}
+          {x.status === 'approved' && <button className="b" onClick={() => mark(x.slug, 'pending')}>إرجاع للانتظار</button>}
+          {x.postUrl && <a className="b" href={x.postUrl} target="_blank" rel="noreferrer">البوست ↗</a>}</div></div>)) : <p className="mt">الطابور فاضي — كل المقالات اتنشرت على إكس.</p>}
+    </div>
+    <ChangeLog />
+  </div>);
+}
+
+function ChangeLog() {
+  const [log, setLog] = useState(null);
+  const LBL = { 'article.save': 'حفظ مقال', 'article.delete': 'نقل مقال للسلة', 'article.bulk': 'تعديل جماعي', 'settings.save': 'تعديل الإعدادات', 'cats.save': 'تعديل الأقسام', 'authors.save': 'تعديل الكتّاب', 'pages.save': 'تعديل الصفحات', 'media.upload': 'رفع صورة', 'media.delete': 'نقل صورة للسلة', 'xq.import': 'استيراد طابور إكس', 'xq.mark': 'حالة في طابور إكس', 'login.ok': 'دخول', 'login.fail': 'محاولة دخول فاشلة', 'trash.restore': 'استعادة من السلة', 'trash.purge': 'حذف نهائي', 'users.save': 'حفظ حساب', 'export': 'تصدير', 'import': 'استيراد' };
+  useEffect(() => { api('audit.list').then((j) => setLog(j.ok ? j.log : [])).catch(() => setLog([])); }, []);
+  return (<div className="bx"><h4>آخر التغييرات<small>مين عدّل إيه وامتى — آخر 8 أحداث</small></h4>
+    {log === null ? <p className="mt">جاري التحميل...</p> : log.length ? <div className="tw"><table className="tbl"><thead><tr><th>الوقت</th><th>الحساب</th><th>الإجراء</th><th>التفاصيل</th></tr></thead><tbody>
+      {log.slice(0, 8).map((x) => <tr key={x.id}><td>{fdate(x.at)}</td><td>{x.who || '—'}</td><td>{LBL[x.act] || x.act}</td><td>{x.info || '—'}</td></tr>)}</tbody></table></div> : <p className="mt">مفيش تغييرات مسجلة بعد.</p>}
+  </div>);
+}
+
+function Control({ d, load, say, setEdit }) {
+  const [s, set, save] = useSettings(d, load, say);
+  async function saveWith(patch) {
+    const j = await api('settings.save', { settings: { ...s, ...patch } });
+    if (j.ok) { say('اتحفظ، والتغيير ظاهر على الموقع'); await load(); } else say(j.error || 'تعذر الحفظ');
+  }
+  const [q, setQ] = useState('');
+  const [busy, setBusy] = useState('');
+  const [ren, setRen] = useState(null);
+  const [sch, setSch] = useState({ id: '', at: '' });
+  const ap = s.autoPub || { on: true, cadenceMin: 30 };
+  const now = Date.now();
+  const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
+  const pub = d.articles.filter((a) => a.status === 'published').sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0));
+  const todayN = pub.filter((a) => (a.publishedAt || 0) >= dayStart.getTime()).length;
+  const lastA = pub[0];
+  const mins = lastA ? Math.max(0, Math.round((now - (lastA.publishedAt || 0)) / 60000)) : null;
+  const ago = mins == null ? '—' : mins < 60 ? `قبل ${mins.toLocaleString('ar-EG')} دقيقة` : `قبل ${Math.round(mins / 60).toLocaleString('ar-EG')} ساعة`;
+  const sched = d.articles.filter((a) => a.status === 'scheduled').sort((a, b) => (a.publishedAt || 0) - (b.publishedAt || 0));
+  const brk = pub.filter((a) => a.breaking && now - (a.publishedAt || 0) < (Number(a.brkHours) > 0 ? Number(a.brkHours) : 12) * 3600e3);
+  const pin = pub.filter((a) => a.featured && a.pinnedAt && now < a.pinnedAt + (Number(a.pinHours) || 2) * 3600e3);
+  const src = q ? d.articles.filter((a) => (a.title || '').includes(q) || (a.slug || '').includes(q)) : d.articles.slice().sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0));
+  const list = src.slice(0, 20);
+  const cat = (id) => d.cats.find((c) => c.id === id)?.name || '';
+  async function patch(id, fn, msg) {
+    setBusy(id);
+    try {
+      const j0 = await api('article.get', { id });
+      if (!j0.ok || !j0.article) { say(j0.error || 'المقال مش موجود'); return; }
+      const j = await api('article.save', { article: fn({ ...j0.article }) });
+      if (j.ok) { say(msg); await load(); } else say(j.error || 'تعذر الحفظ');
+    } finally { setBusy(''); }
+  }
+  async function togglePub(a) {
+    setBusy(a.id);
+    const j = await api('article.bulk', { ids: [a.id], status: a.status === 'published' ? 'draft' : 'published' });
+    setBusy('');
+    if (j.ok) { say(a.status === 'published' ? 'اتشال من الموقع' : 'بقى منشور على الموقع'); await load(); } else say(j.error || 'تعذر التغيير');
+  }
+  const toggleBrk = (a) => patch(a.id, (x) => ({ ...x, breaking: !x.breaking }), a.breaking ? 'اتشال من العاجل' : 'بقى خبر عاجل');
+  const togglePin = (a) => patch(a.id, (x) => ({ ...x, featured: !x.featured, pinHours: Number(s.pinHoursDefault) || 2 }), a.featured ? 'اتفك التثبيت' : 'اتثبت في الرئيسية');
+  const doRename = (a) => { if (!ren || !String(ren.title || '').trim()) return say('اكتب عنوان'); patch(a.id, (x) => ({ ...x, title: String(ren.title).trim() }), 'العنوان اتعدّل'); setRen(null); };
+  const doSchedule = () => {
+    if (!sch.id) return say('اختار مقال');
+    const t = sch.at ? new Date(sch.at).getTime() : 0;
+    if (!t) return say('اختار وقت');
+    patch(sch.id, (x) => ({ ...x, status: 'scheduled', publishedAt: t }), 'اتجدول للنشر في الوقت المحدد');
+    setSch({ id: '', at: '' });
+  };
+  return (<div>
+    <div className="cr-st">
+      <div className="cr-c on"><small>آخر نشر</small><b>{lastA ? ago : '—'}</b><em>{lastA ? lastA.title : 'مفيش مقالات منشورة'}</em></div>
+      <div className="cr-c"><small>منشور النهاردة</small><b>{todayN.toLocaleString('ar-EG')}</b><em>من إجمالي {pub.length.toLocaleString('ar-EG')} مقال منشور</em></div>
+      <div className="cr-c"><small>مجدول للنشر</small><b>{sched.length.toLocaleString('ar-EG')}</b><em>{sched[0] ? fdate(sched[0].publishedAt) : 'مفيش مقالات مجدولة'}</em></div>
+      <div className="cr-c"><small>عاجل شغّال</small><b>{brk.length.toLocaleString('ar-EG')}</b><em>{pin[0] ? 'المثبت: ' + pin[0].title : 'مفيش مقال مثبت'}</em></div>
+    </div>
+
+    <div className="bx"><h4>مفاتيح سريعة<small>شريط العاجل والنشر التلقائي من غير ما تسيب الصفحة</small></h4>
+      <div className="cr-sw">
+        <button className={s.tickerOn ? 'on' : ''} onClick={() => saveWith({ tickerOn: !s.tickerOn })}><i />شريط العاجل {s.tickerOn ? 'شغّال' : 'مقفول'}</button>
+        <button className={ap.on ? 'on' : ''} onClick={() => saveWith({ autoPub: { ...ap, on: !ap.on } })}><i />النشر التلقائي {ap.on ? 'شغّال' : 'موقوف'}</button>
+      </div>
+      <p className="mt">شريط العاجل بيظهر أعلى الموقع بآخر الأخبار العاجلة. النشر التلقائي بيكمل نزول الأخبار كل {(ap.cadenceMin || 30).toLocaleString('ar-EG')} دقيقة — إيقافه بيوقف الفريق بس، مش بيأثر على المقالات المنشورة.</p>
+    </div>
+
+    <div className="bx"><h4>جدولة مقال<small>اختار مقال وحدد وقت النشر — هينزل لوحده في الوقت ده</small></h4>
+      <div className="cr-sc">
+        <label>المقال<select value={sch.id} onChange={(e) => setSch({ ...sch, id: e.target.value })}><option value="">— اختار مقال —</option>{d.articles.slice().sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0)).slice(0, 40).map((a) => <option key={a.id} value={a.id}>{a.status === 'scheduled' ? '⏱ ' : a.status === 'draft' ? '✎ ' : ''}{a.title.slice(0, 70)}</option>)}</select></label>
+        <label>وقت النشر<input type="datetime-local" value={sch.at} onChange={(e) => setSch({ ...sch, at: e.target.value })} /></label>
+        <button className="b pri" onClick={doSchedule}>جدولة</button>
+      </div>
+      {sched.length > 0 && <div style={{ marginTop: 10 }}>{sched.slice(0, 4).map((a) => <div className="cr-row" key={a.id}><div className="cr-tx"><span>{a.title}</span><small>{fdate(a.publishedAt)} · {cat(a.category)}</small></div><div className="cr-ac"><button onClick={() => patch(a.id, (x) => ({ ...x, status: 'published', publishedAt: Date.now() }), 'اتنشر حالًا')}>انشره دلوقتي</button><button className="dg" onClick={() => patch(a.id, (x) => ({ ...x, status: 'draft' }), 'اتلغى الجدول')}>إلغاء الجدول</button></div></div>)}</div>}
+    </div>
+
+    <div className="bx"><h4>تحكم في المقالات<small>نشر وإلغاء نشر، عنوان، صورة، عاجل، وتثبيت في الرئيسية</small></h4>
+      <div className="fl"><input placeholder="دور على مقال بالعنوان أو الرابط" value={q} onChange={(e) => setQ(e.target.value)} /><button className="b" onClick={() => load()}>تحديث</button></div>
+      {list.map((a) => (<div className="cr-row" key={a.id}>
+        {a.image ? <img className="cr-th" src={a.image} alt="" loading="lazy" /> : <span className="cr-th" />}
+        <div className="cr-tx">
+          {ren && ren.id === a.id ? (<input className="cr-in" value={ren.title} onChange={(e) => setRen({ ...ren, title: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') doRename(a); if (e.key === 'Escape') setRen(null); }} autoFocus />)
+            : <span>{a.breaking ? '🔴 ' : ''}{a.title}</span>}
+          <small>{STATUS[a.status]} · {cat(a.category)} · {fdate(a.publishedAt)}{a.featured ? ' · مثبت' : ''}</small>
+        </div>
+        <div className="cr-ac">
+          <button className={a.status === 'published' ? 'dg' : 'pri'} disabled={busy === a.id} onClick={() => togglePub(a)}>{a.status === 'published' ? 'إلغاء النشر' : 'نشر'}</button>
+          {ren && ren.id === a.id ? <><button className="pri" onClick={() => doRename(a)}>حفظ العنوان</button><button onClick={() => setRen(null)}>إلغاء</button></> : <button onClick={() => setRen({ id: a.id, title: a.title })}>تعديل العنوان</button>}
+          <button onClick={() => setEdit({ id: a.id })}>تعديل الصورة والمقال</button>
+          <button className={a.breaking ? 'dg' : ''} disabled={busy === a.id} onClick={() => toggleBrk(a)}>{a.breaking ? 'شيله من العاجل' : 'خليه عاجل'}</button>
+          <button className={a.featured ? 'dg' : ''} disabled={busy === a.id} onClick={() => togglePin(a)}>{a.featured ? 'فك التثبيت' : 'ثبته في الرئيسية'}</button>
+        </div>
+      </div>))}
+      {!list.length && <p className="mt">مفيش نتايج للبحث ده.</p>}
+    </div>
+  </div>);
+}
+
+function Dash({ d, setEdit, setTab, load, say }) {
   const [s, setS] = useState(null);
   useEffect(() => { api('stats').then(setS); }, []);
   const arts = d.articles; const pub = arts.filter((a) => a.status === 'published'); const now = Date.now();
@@ -146,6 +327,7 @@ function Dash({ d, setEdit, setTab }) {
   const line = P.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
   const hl = [['عاجل نشط خلال 6 ساعات', brk.length ? `${brk.length.toLocaleString('ar-EG')} خبر` : 'لا يوجد', brk.length ? 'g' : 'm', 'articles'], ['آخر نشر', agoT, ago && ago < 90 ? 'g' : 'm', 'articles'], ['متوسط جاهزية SEO', avg.toLocaleString('ar-EG') + '٪', seoCls(avg), 'seo'], ['منشور بلا SEO كامل', noSeo.toLocaleString('ar-EG'), noSeo ? 'm' : 'g', 'seo'], ['مجدول', sched.toLocaleString('ar-EG'), 'g', 'articles'], ['التخزين', d.persistent ? 'دائم' : 'مؤقت', d.persistent ? 'g' : 'r', 'backup']];
   return (<div className="dsh">
+    <Ctrl d={d} load={load} say={say} />
     <div className="hero2"><div><small>{dt}</small><h2>{hi} {d.role === 'owner' ? 'يا مهند' : d.me}</h2><p>{today ? `نُشر اليوم ${today.toLocaleString('ar-EG')} مقال، وآخر نشر ${agoT}.` : 'لم يُنشر شيء اليوم بعد.'}</p></div>
       <div className="fl"><button className="b pri" onClick={() => setEdit({ id: '' })}>+ مقال جديد</button><button className="b" onClick={() => setTab('articles')}>كل المقالات</button><button className="b" onClick={() => setTab('seo')}>جاهزية SEO</button><a className="b" href="/" target="_blank">فتح الموقع ↗</a></div></div>
     <div className="kp">{kp.map(([l, v, sp, ic, dd]) => <div className="kc" key={l}><div className="kt"><i><Ico k={ic} /></i><span>{l}</span></div><b>{typeof v === 'number' ? v.toLocaleString('ar-EG') : v}</b><div className="kb"><Spark v={sp} />{dd != null && <em className={dd >= 0 ? 'up' : 'dn2'}>{dd >= 0 ? '▲' : '▼'} {Math.abs(dd).toLocaleString('ar-EG')}٪</em>}</div></div>)}</div>
@@ -566,7 +748,14 @@ function Site({ d, load, say }) {
       <Fld l="البريد"><input dir="ltr" value={s.email} onChange={(e) => set('email', e.target.value)} /></Fld>
       <Fld l="الهاتف"><input dir="ltr" value={s.phone} onChange={(e) => set('phone', e.target.value)} /></Fld>
       <Fld l="نص الفوتر"><textarea rows={2} value={s.footerText} onChange={(e) => set('footerText', e.target.value)} /></Fld>
-      <Fld l="الحقوق"><input value={s.copyright} onChange={(e) => set('copyright', e.target.value)} /></Fld></div>
+      <Fld l="الحقوق"><input value={s.copyright} onChange={(e) => set('copyright', e.target.value)} /></Fld>
+      <Fld l="لينكات الفوتر"><div style={{ display: 'grid', gap: 6 }}>
+        {(s.footerLinks || []).map((l, i) => <div key={i} style={{ display: 'flex', gap: 6 }}>
+          <input value={l.label} placeholder="النص" onChange={(e) => { const a = [...(s.footerLinks || [])]; a[i] = { ...a[i], label: e.target.value }; set('footerLinks', a); }} />
+          <input dir="ltr" value={l.href} placeholder="/p/about" onChange={(e) => { const a = [...(s.footerLinks || [])]; a[i] = { ...a[i], href: e.target.value }; set('footerLinks', a); }} />
+          <button className="b dg" onClick={() => set('footerLinks', (s.footerLinks || []).filter((_, j) => j !== i))}>حذف</button></div>)}
+        <button className="b" onClick={() => set('footerLinks', [...(s.footerLinks || []), { label: '', href: '' }])}>+ لينك جديد</button>
+      </div></Fld></div>
     <div className="bx"><h4>إعلانات (HTML اختياري)</h4>
       <Fld l="أعلى الصفحة"><textarea dir="ltr" rows={3} value={s.adTop} onChange={(e) => set('adTop', e.target.value)} /></Fld>
       <Fld l="الشريط الجانبي"><textarea dir="ltr" rows={3} value={s.adSide} onChange={(e) => set('adSide', e.target.value)} /></Fld></div>
@@ -841,8 +1030,8 @@ details{background:#fff;padding:12px;margin-top:12px}summary{cursor:pointer;font
 .ar{width:100%;height:190px;display:block}.ar .gl{stroke:#eef0ea;stroke-width:1}.ar .dal{fill:none;stroke:#0b0d0a;stroke-width:2.2;stroke-linejoin:round;vector-effect:non-scaling-stroke}.ar .ad2{fill:#c4f019;stroke:#0b0d0a;stroke-width:1.6;vector-effect:non-scaling-stroke}
 .ax{direction:ltr;display:flex;justify-content:space-between;padding:0 4px;color:#7d8575;font-size:11px;margin-top:2px}
 .dn{display:flex;flex-direction:column;align-items:center;gap:12px}.dn .dnn{font-size:20px;font-weight:900;fill:#0b0d0a}.dn .dnl{font-size:7px;fill:#7a8270}.dn ul{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:7px}.dn li{display:flex;align-items:center;gap:8px;font-size:13.5px}.dn li i{width:10px;height:10px;border-radius:3px}.dn li span{flex:1}
-.dhl{display:grid;gap:4px}.dhl button{display:flex;align-items:center;gap:10px;border:0;background:#f7f9f2;border-radius:10px;padding:10px 12px;font-family:inherit;cursor:pointer;text-align:right;transition:background .15s}.dhl button:hover{background:#eef4d6}.dhl span{flex:1;font-size:13.5px;color:#3b4233;font-weight:700}.dhl b{font-size:13px}
-.dot{width:10px;height:10px;border-radius:50%;background:#7fb800;box-shadow:0 0 0 4px rgba(127,184,0,.18)}.dot.m{background:#e0a100;box-shadow:0 0 0 4px rgba(224,161,0,.18)}.dot.r{background:#d9202c;box-shadow:0 0 0 4px rgba(217,32,44,.18)}
+.dhl{display:grid;gap:4px}.dhl button{display:flex;align-items:center;gap:10px;border:0;background:#f7f9f2;border-radius:10px;padding:10px 12px;font-family:inherit;cursor:pointer;text-align:right;transition:background .15s}.dhl button:hover{background:#eef4d6}.dhl span{flex:1;font-size:13.5px;color:#3b4233;font-weight:700}.dhl b{font-size:13px}.dhl>div{display:flex;align-items:center;gap:10px;background:#f7f9f2;border-radius:10px;padding:10px 12px;text-align:right}
+.dot{flex:none;width:10px;height:10px;border-radius:50%;background:#7fb800;box-shadow:0 0 0 4px rgba(127,184,0,.18)}.dot.o{background:#e0a100;box-shadow:0 0 0 4px rgba(224,161,0,.18)}.dot.m{background:#e0a100;box-shadow:0 0 0 4px rgba(224,161,0,.18)}.dot.r{background:#d9202c;box-shadow:0 0 0 4px rgba(217,32,44,.18)}
 .tp2{display:grid;grid-template-columns:22px 56px 1fr auto;gap:12px;align-items:center;padding:9px 6px;border-radius:10px;cursor:pointer;transition:background .15s}.tp2:hover{background:#f7f9f2}.tp2 .rk{color:#7a8270;font-size:13px;text-align:center}.tp2 img,.tp2 .ni{width:56px;height:40px;object-fit:cover;border-radius:8px;background:#e9ecdf;display:block}.tp2 span{font-weight:700;font-size:14px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}.tp2 em{font-style:normal;font-weight:900;font-size:13px}
 .mb{height:5px;border-radius:99px;background:#eef0ea;margin-top:5px;overflow:hidden}.mb i{display:block;height:100%;background:#c4f019;border-radius:99px}
 .rw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 6px;border-bottom:1px solid #eef0ea;cursor:pointer;transition:background .15s}.rw:hover{background:#f7f9f2}.rw:last-child{border:0}.rw span{font-weight:700;font-size:14px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}.rw small{color:#7a8270;font-size:12px}
@@ -858,6 +1047,33 @@ details{background:#fff;padding:12px;margin-top:12px}summary{cursor:pointer;font
 .lksw{position:relative;width:34px;height:34px;border-radius:10px;border:2px solid #fff;box-shadow:0 0 0 1.5px #c9cdbd;overflow:hidden;flex:none}
 .lksw input{position:absolute;inset:-8px;width:60px;height:60px;opacity:0;cursor:pointer;padding:0;border:0}
 .lkup{display:inline-flex;align-items:center;cursor:pointer;background:#0b0d0a;color:#C4F019;border-color:#0b0d0a}
+.cr-st{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:14px}
+.cr-c{background:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 1px 0 #e3e7da,0 6px 18px rgba(11,13,10,.05)}
+.cr-c small{display:block;color:#6b7560;font-weight:700;font-size:12.5px;margin-bottom:6px}
+.cr-c b{display:block;font-size:19px;line-height:1.4}
+.cr-c em{font-style:normal;display:block;color:#5b6350;font-size:12.5px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cr-c.on{border:1px solid #c4f019;box-shadow:0 0 0 3px rgba(196,240,25,.18)}
+.cr-sw{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.cr-sw button{font:inherit;font-weight:800;font-size:13.5px;padding:9px 14px;border-radius:11px;border:0;background:#eef1e6;color:#3d4436;cursor:pointer;display:flex;align-items:center;gap:8px}
+.cr-sw button.on{background:#0b0d0a;color:#c4f019}
+.cr-sw button i{width:9px;height:9px;border-radius:50%;background:#b9c0ac;display:block}
+.cr-sw button.on i{background:#c4f019}
+.cr-sc{display:grid;grid-template-columns:1fr 200px auto;gap:8px;align-items:end}
+@media(max-width:720px){.cr-sc{grid-template-columns:1fr}}
+.cr-row{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #eceee6}
+.cr-row:first-child{border-top:0}
+.cr-th{width:64px;height:44px;border-radius:8px;object-fit:cover;flex:none;background:#eef1e6}
+.cr-tx{flex:1;min-width:0}
+.cr-tx span{display:block;font-weight:800;font-size:14px;line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cr-tx small{color:#6b7560;font-size:12px}
+.cr-ac{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.cr-ac button{font:inherit;font-weight:800;font-size:12px;padding:7px 10px;border-radius:9px;border:0;background:#eef1e6;color:#3d4436;cursor:pointer;white-space:nowrap}
+.cr-ac button:hover{background:#e2e7d6}
+.cr-ac button.pri{background:#0b0d0a;color:#c4f019}
+.cr-ac button.dg{background:#fdecec;color:#b3261e}
+.cr-ac button:disabled{opacity:.5;cursor:default}
+.cr-in{width:100%;font:inherit;font-size:13px;padding:7px 10px;border-radius:9px;border:1px solid #d9dfcd;background:#fff}
+@media(max-width:720px){.cr-row{flex-wrap:wrap}.cr-ac{width:100%;justify-content:flex-start}}
 `;
 
 
