@@ -1,18 +1,26 @@
 import { getSettings, getCats, publishedArticles } from '@/lib/data';
-import { Row, Pager } from '@/components/Parts';
-export async function generateMetadata({ searchParams }) {
-  const sp = (await searchParams) || {};
-  const page = Math.max(1, Number(sp.page) || 1);
-  return { title: 'آخر الأخبار', alternates: { canonical: page > 1 ? `/news?page=${page}` : '/news' } };
+import Link from 'next/link';
+import { Row } from '@/components/Parts';
+// Static (ISR) on purpose: reading searchParams made this the most expensive page on the site —
+// every visit and every bot hit re-rendered the whole listing on the server. Page 1 is prerendered
+// and refreshed on publish; deeper navigation goes to /archive.
+export const revalidate = 900;
+export async function generateMetadata() {
+  const arts = await publishedArticles();
+  const newest = arts[0];
+  return {
+    title: 'آخر الأخبار',
+    description: `آخر الأخبار كما نشرها لماح${newest ? ` - أحدث خبر: ${String(newest.title).slice(0, 90)}` : ''}. ${arts.length.toLocaleString('ar-EG')} خبر منشور حتى الآن، مرتبة من الأحدث للأقدم.`,
+    alternates: { canonical: '/news' },
+  };
 }
-export const revalidate = 300;
-export default async function News({ searchParams }) {
-  const sp = await searchParams; const s = await getSettings(); const cats = await getCats();
-  const all = await publishedArticles(); const per = s.postsPerPage || 12;
-  const page = Math.max(1, Number(sp.page) || 1); const pages = Math.ceil(all.length / per);
+export default async function News() {
+  const s = await getSettings(); const cats = await getCats();
+  const all = await publishedArticles(); const per = Math.max(24, Number(s.postsPerPage) || 24);
+  const shown = all.slice(0, per);
   return (<div className="w sec">
     <div className="ph1"><h1>آخر الأخبار</h1><p>كل ما نشرناه بترتيب الأحدث.</p></div>
-    <div className="rows">{all.slice((page - 1) * per, page * per).map((a) => <Row key={a.id} a={a} cats={cats} />)}</div>
-    <Pager page={page} pages={pages} base="/news" />
+    <div className="rows">{shown.map((a) => <Row key={a.id} a={a} cats={cats} />)}</div>
+    <div style={{ marginTop: 12, fontSize: 14, fontWeight: 700 }}><Link href="/archive" style={{ color: 'var(--link)' }}>كل المقالات في الأرشيف ←</Link></div>
   </div>);
 }

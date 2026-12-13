@@ -5,9 +5,10 @@ import { notFound } from 'next/navigation';
 import { getSettings, getCats, getAuthors, publishedArticles, getArticleBySlug, siteUrl, fmtDT } from '@/lib/data';
 import { md, readMins, plain } from '@/lib/md';
 import { Card, CatTag, BrkBadge, Bds, dt, AdBanner } from '@/components/Parts';
+import { relatedFor } from '@/lib/related';
 import { Share, ViewTracker, ImgInfo, FontPop } from '@/components/Client';
 
-export const revalidate = 1800;
+export const revalidate = 21600;
 export const dynamicParams = true;
 // Prerender the newest articles at build time; every other slug renders on first request and is
 // then held in the ISR cache for 300s, or until a publish/edit purges it (lib/data purgePages).
@@ -17,21 +18,23 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }) {
   const { slug } = await params; const a = await getArticleBySlug(decodeURIComponent(slug)); if (!a) return {};
-  const img = a.image ? [a.image] : undefined;
+  const img = a.image ? [{ url: a.image, width: 1200, height: 675, alt: a.title }] : undefined;
   return { title: a.seoTitle || a.title, description: a.seoDesc || a.excerpt || plain(a.body).slice(0, 160),
-    alternates: { canonical: `/article/${encodeURIComponent(a.slug)}` }, openGraph: { title: a.seoTitle || a.title, description: a.seoDesc || a.excerpt, type: 'article', url: `/article/${encodeURIComponent(a.slug)}`, locale: 'ar_EG', publishedTime: new Date(a.publishedAt).toISOString(), modifiedTime: new Date(a.updatedAt || a.publishedAt).toISOString(), section: a.category, tags: a.tags, images: img }, twitter: { card: 'summary_large_image', title: a.seoTitle || a.title, description: a.seoDesc || a.excerpt, images: img } };
+    alternates: { canonical: `/article/${encodeURIComponent(a.slug)}` }, openGraph: { title: a.title, description: a.seoDesc || a.excerpt, type: 'article', url: `/article/${encodeURIComponent(a.slug)}`, locale: 'ar_EG', publishedTime: new Date(a.publishedAt).toISOString(), modifiedTime: new Date(a.updatedAt || a.publishedAt).toISOString(), section: a.category, tags: a.tags, images: img }, twitter: { card: 'summary_large_image', title: a.title, description: a.seoDesc || a.excerpt, images: img } };
 }
 export default async function Article({ params }) {
   const { slug } = await params; const a = await getArticleBySlug(decodeURIComponent(slug));
   if (!a || (a.status === 'draft') || (a.status === 'scheduled' && a.publishedAt > Date.now())) notFound();
   const cats = await getCats(); const authors = await getAuthors(); const s = await getSettings();
   const au = authors.find((x) => x.id === a.author);
-  const related = (await publishedArticles()).filter((x) => x.id !== a.id && (x.category === a.category || (x.tags || []).some((t) => (a.tags || []).includes(t)))).slice(0, 3);
+  const related = relatedFor(a, await publishedArticles(), 3);
+  const cat = cats.find((c) => c.id === a.category);
   const url = `${siteUrl()}/article/${encodeURIComponent(a.slug)}`;
-  const ld = { '@context': 'https://schema.org', '@type': 'NewsArticle', headline: (a.seoTitle || a.title).slice(0, 110), description: a.seoDesc || a.excerpt, inLanguage: 'ar', mainEntityOfPage: { '@type': 'WebPage', '@id': `${siteUrl()}/article/${encodeURIComponent(a.slug)}` }, dateModified: new Date(a.updatedAt || a.publishedAt).toISOString(), datePublished: new Date(a.publishedAt).toISOString(), author: { '@type': 'Person', name: au?.name || s.name }, publisher: { '@type': 'Organization', name: s.name, url: `${siteUrl()}/`, logo: { '@type': 'ImageObject', url: `${siteUrl()}/logo-512.png`, width: 512, height: 512 }, sameAs: Object.values(s.social || {}).filter((v) => /^https?:\/\//.test(v || '')) }, image: a.image ? [siteUrl() + a.image] : undefined };
+  const crumb = [{ '@type': 'ListItem', position: 1, name: s.name, item: siteUrl() + '/' }, ...(cat ? [{ '@type': 'ListItem', position: 2, name: cat.name, item: `${siteUrl()}/category/${cat.slug}` }] : []), { '@type': 'ListItem', position: cat ? 3 : 2, name: dt(a), item: url }];
+  const ld = { '@context': 'https://schema.org', '@type': 'NewsArticle', headline: (a.seoTitle || a.title).slice(0, 110), description: a.seoDesc || a.excerpt, inLanguage: 'ar', mainEntityOfPage: { '@type': 'WebPage', '@id': `${siteUrl()}/article/${encodeURIComponent(a.slug)}` }, dateModified: new Date(a.updatedAt || a.publishedAt).toISOString(), datePublished: new Date(a.publishedAt).toISOString(), articleSection: cat?.name, url, isPartOf: { '@type': 'WebSite', '@id': siteUrl() + '/#website', url: siteUrl() + '/', name: s.name }, keywords: [...(a.keywords || []), ...(a.tags || [])].filter(Boolean).join(', ') || undefined, author: { '@type': 'Person', name: au?.name || s.name, url: au ? `${siteUrl()}/author/${au.slug}` : undefined }, publisher: { '@type': 'Organization', '@id': siteUrl() + '/#org', name: s.name, url: `${siteUrl()}/`, logo: { '@type': 'ImageObject', url: `${siteUrl()}/logo-512.png`, width: 512, height: 512 }, sameAs: Object.values(s.social || {}).filter((v) => /^https?:\/\//.test(v || '')) }, image: a.image ? [siteUrl() + a.image] : undefined };
   return (<div className="w sec"><article className="art">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: s.name, item: siteUrl() + '/' }, ...(cats.find((c) => c.slug === a.category) ? [{ '@type': 'ListItem', position: 2, name: cats.find((c) => c.slug === a.category).name, item: `${siteUrl()}/category/${a.category}` }] : []), { '@type': 'ListItem', position: 3 + 0, name: dt(a) }] }) }} />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumb }) }} />
     <div className="pr-head"><img src={s.logo || '/logo.png'} alt={s.name} /><span>{s.name} | {s.tagline}</span></div>
     <Bds a={a} cats={cats} big />
     <h1 className={"rv" + (isBrk(a) ? " brk-h" : "")}>{dt(a)}</h1>

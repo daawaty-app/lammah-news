@@ -15,7 +15,7 @@ export const imgOf = (a) => a.image || '';
 export function Thumb({ a, cls = 'thumb', w = 640, priority = false }) {
   return (
     <span className={cls} style={{ display: 'block' }}>
-      {a.image ? <img src={a.image} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} decoding={priority ? 'sync' : 'async'} alt={a.title} /> : <span className="ph" style={{ height: '100%', aspectRatio: 'auto' }}><img className="lg" src="/logo.png" alt="" /></span>}
+      {a.image ? <img src={a.image} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} decoding={priority ? 'sync' : 'async'} alt={a.title} /> : <span className="ph" style={{ height: '100%', aspectRatio: 'auto' }}><img className="lg" src="/logo.png" alt={a.title} /></span>}
     </span>
   );
 }
@@ -60,7 +60,13 @@ export function MostRead({ list }) {
 export function Pager({ page, pages, base }) {
   if (pages <= 1) return null;
   const sep = base.includes('?') ? '&' : '?';
-  return (<div className="pager">{Array.from({ length: pages }, (_, i) => i + 1).map((n) => (<Link key={n} href={`${base}${sep}page=${n}`} className={n === page ? 'on' : ''}>{n}</Link>))}</div>);
+  // Bounded window: a 1585-article archive would otherwise render 132 links into the HTML on every
+  // render, which costs server CPU and page weight for nothing.
+  const win = new Set([1, pages, page, page - 1, page + 1, page - 2, page + 2]);
+  const nums = [...win].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b);
+  const out = []; let prev = 0;
+  for (const n of nums) { if (prev && n - prev > 1) out.push('gap' + n); out.push(n); prev = n; }
+  return (<div className="pager">{out.map((n) => (typeof n === 'string' ? <span key={n} style={{ padding: '0 4px' }}>…</span> : <Link key={n} href={`${base}${sep}page=${n}`} className={n === page ? 'on' : ''}>{n}</Link>))}</div>);
 }
 
 export function AdBanner({ s }) {

@@ -2,6 +2,10 @@ import { notFound } from 'next/navigation';
 import { getPages } from '@/lib/data';
 import { md } from '@/lib/md';
 import { ContactForm } from '@/components/Client';
+export const revalidate = 86400;
+export async function generateStaticParams() {
+  try { return Object.keys(await getPages()).map((k) => ({ slug: k })); } catch { return []; }
+}
 export async function generateMetadata({ params }) {
   const { slug } = await params; const s = decodeURIComponent(slug);
   const p = (await getPages())[s];

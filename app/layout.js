@@ -16,6 +16,7 @@ export async function generateMetadata() {
     applicationName: s.name,
     openGraph: { title: s.name, description: s.description, siteName: s.name, locale: 'ar_EG', type: 'website', images: [{ url: (s.ogImage || '/logo.png') + '?v=' + [...(s.ogImage || '/logo.png')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36) }] },
     twitter: { card: 'summary_large_image' },
+    robots: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 } },
     alternates: { canonical: '/', types: { 'application/rss+xml': '/rss.xml' } },
   };
 }
@@ -44,8 +45,11 @@ export default async function Root({ children }) {
   const tick = s.tickerOn ? (s.tickerCustom ? s.tickerCustom.split('\n').filter(Boolean).map((t) => ({ t })) : breaking.map((a) => ({ t: String(a.title).replace(/^\s*عاجل\s*[:：|\-–]\s*/, ''), h: `/article/${a.slug}` }))) : [];
   const css = `:root{--primary:${s.c_primary};--dark:${s.c_dark};--link:${s.c_link};--bg:${s.c_bg};--text:${s.c_text};--muted:${s.c_muted};--card:${s.c_card};--line:${s.c_line};--breaking:${s.c_breaking};--font:'${s.font}'}[data-theme=dark]{--bg:${s.d_bg};--text:${s.d_text};--muted:${s.d_muted};--card:${s.d_card};--line:${s.d_line};--link:${s.c_primary};--rule:#3a4132}`;
   const soc = Object.entries({ ...s.social, tiktok: (s.social || {}).tiktok || 'https://www.tiktok.com/@bylammahh', facebook: (s.social || {}).facebook || 'https://www.facebook.com/share/1A4K7hhKrx/' }).filter(([k, v]) => v && IC[k]);
-  const rest = (s.menu || []).filter((m) => m.href !== '/');
-  const navItems = [{ label: 'الرئيسية', href: '/' }, ...cats.map((c) => ({ label: c.name, href: `/category/${c.slug}` })), { label: 'المباريات', href: '/matches' }, { label: 'المزيد', kids: [...rest, { label: 'سياسة الخصوصية', href: '/p/privacy' }].filter((m, i, arr) => arr.findIndex((x) => x.href === m.href) === i) }];
+  const topHrefs = new Set(['/', '/matches', ...cats.map((c) => '/category/' + c.slug)]);
+  const rest = (s.menu || []).filter((m) => m.href && !topHrefs.has(m.href));
+  const navItems = [{ label: 'الرئيسية', href: '/' }, ...cats.map((c) => ({ label: c.name, href: `/category/${c.slug}` })), { label: 'المباريات', href: '/matches' }, { label: 'المزيد', kids: [{ label: 'كل المقالات', href: '/archive' }, ...rest, { label: 'سياسة الخصوصية', href: '/p/privacy' }].filter((m, i, arr) => arr.findIndex((x) => x.href === m.href) === i) }];
+  const base = siteUrl();
+  const orgLd = { '@context': 'https://schema.org', '@type': 'NewsMediaOrganization', '@id': base + '/#org', name: s.name, alternateName: 'Lammah', url: base + '/', logo: { '@type': 'ImageObject', url: base + '/logo-512.png', width: 512, height: 512 }, sameAs: Object.values(s.social || {}).filter((v) => /^https?:\/\//.test(v || '')) };
   return (
     <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>
@@ -74,6 +78,7 @@ export default async function Root({ children }) {
         )}
         {s.adTop ? <div className="w" style={{ padding: '14px 20px' }} dangerouslySetInnerHTML={{ __html: s.adTop }} /> : null}
         <main>{children}</main>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgLd) }} />
         <Analytics />
         <footer className="ft2">
           <div className="ftop"><div className="w"><Link href="/"><img src={s.logo || '/logo.png'} alt={s.name} /></Link></div></div>
@@ -81,11 +86,12 @@ export default async function Root({ children }) {
             <nav className="flinks" aria-label="روابط الموقع">
               {(s.footerLinks && s.footerLinks.length ? s.footerLinks : []).map((l, i) => <Link key={i} href={l.href || '/'}>{l.label}</Link>)}
               <a href="#follow">التواصل الاجتماعي</a>
+              <Link href="/archive">كل المقالات</Link>
             </nav>
             <h5 id="follow">تابعونا على</h5>
             <div className="fsoc"><SocIcons items={soc} /></div>
             <p className="fdesc">{s.footerText}</p>
-            <div className="cp">© {new Date().getFullYear()} {s.name}. {s.copyright}</div>
+            <div className="cp"><span>© {new Date().getFullYear()} {s.name}. {s.copyright}</span><span className="fbrand">Product by <a href="https://brandx360.vercel.app" target="_blank" rel="noopener noreferrer">BrandX360</a></span></div>
           </div>
         </footer>
         {s.aiOn && <AiChat name={s.aiName} greeting={s.aiGreeting} />}

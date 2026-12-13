@@ -24,6 +24,8 @@ export default { reactStrictMode: true, images: { unoptimized: true }, poweredBy
     { source: '/article/china-humanoid-robot-emotional-companionship-rules-lzwk', destination: '/article/china-humanoid-robot-emotional-companionship-rules', permanent: true },
     { source: '/article/cambridge-ai-radar-detects-kidney-cancers-ct-screening-trial', destination: '/article/ai-kidney-cancer-screening-cambridge', permanent: true },
     { source: '/article/zamalek-beat-club-africain-1-0-champions-league-opener', destination: '/article/الزمالك-يفتتح-مشواره-في-أبطال-أفريقيا-بفوز-1-0-على-الأفريقي-التونسي', permanent: true },
+    // 11 Dec 2026: third slug variant of the same Zamalek/Club Africain opener returned 404 with no sitemap entry; 301 to the live article.
+    { source: '/article/zamalek-club-africain-champions-league-opener-first-meeting-15-years', destination: '/article/الزمالك-يفتتح-مشواره-في-أبطال-أفريقيا-بفوز-1-0-على-الأفريقي-التونسي', permanent: true },
     { source: '/article/el-nino-strongest-on-record-november-above-2c-first-time', destination: '/article/el-nino-record-2026-november-above-2c-wmo-pacific-ocean-heat', permanent: true },
     { source: '/article/yoon-suk-yeol-sentence-cut-23-years-drone-case', destination: '/article/seoul-high-court-reduces-yoon-sentence-23-years-north-korea-drone', permanent: true },
     { source: '/article/عاجل-التحالف-بقيادة-السعودية-حرب-اليمن-قد-تنتهي-غدا-إذا-وافق-الحوثيون-على-خريطة-', destination: '/article/المالكي-حرب-اليمن-قد-تنتهي-غدا-إذا-قبل-الحوثيون-خريطة-الطريق-الأممية', permanent: true },

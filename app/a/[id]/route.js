@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { hget } from '@/lib/store';
 import { siteUrl } from '@/lib/data';
+// Share redirects are stable per id; cache them at the edge so a viral link doesn't re-run the
+// function (and the store read) on every click.
+export const revalidate = 21600;
 
 // Short ASCII redirect for sharing (e.g. X/Twitter): /a/<articleId> -> /article/<slug>
 // Legacy ids of removed duplicates keep working and point at the surviving article.

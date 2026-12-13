@@ -1,7 +1,10 @@
 import { notFound } from 'next/navigation';
 import { getAuthors, getCats, publishedArticles } from '@/lib/data';
 import { Card } from '@/components/Parts';
-export const revalidate = 1800;
+export const revalidate = 21600;
+export async function generateStaticParams() {
+  try { return (await getAuthors()).map((a) => ({ slug: a.slug })); } catch { return []; }
+}
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   return { alternates: { canonical: `/author/${encodeURIComponent(decodeURIComponent(slug))}` } };

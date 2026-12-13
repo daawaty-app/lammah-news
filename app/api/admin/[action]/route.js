@@ -182,7 +182,7 @@ export async function POST(req, { params }) {
       if (all.some((x) => x.slug === slug && x.id !== id)) slug += '-' + id.slice(0, 4);
       const out = {
         id, slug, title: a.title.trim(), excerpt: (a.excerpt || '').trim(), body: a.body || '', category: a.category || 'news',
-        tags: (a.tags || []).map((t) => String(t).trim()).filter(Boolean), author: a.author || 'lammah', image: a.image || '',
+        tags: (a.tags || []).map((t) => String(t).trim()).filter(Boolean), keywords: (a.keywords || []).map((t) => String(t).trim()).filter(Boolean).slice(0, 12), author: a.author || 'lammah', image: a.image || '',
         status: ['draft', 'published', 'scheduled'].includes(a.status) ? a.status : 'draft', featured: !!a.featured, breaking: !!a.breaking, brkHours: Math.min(168, Math.max(0.25, Number(a.brkHours) || 12)),
         pinHours: Math.max(0.25, Number(a.pinHours) || Number(st0.pinHoursDefault) || 2), pinnedAt: a.featured ? ((old && old.featured && old.pinnedAt) ? old.pinnedAt : now) : 0,
         seoTitle: a.seoTitle || '', seoDesc: a.seoDesc || '', sample: false,

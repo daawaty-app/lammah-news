@@ -1,5 +1,5 @@
 import { publishedArticles, getSettings, siteUrl } from '@/lib/data';
-export const dynamic = 'force-dynamic';
+export const revalidate = 600;
 const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 export async function GET() {
   const u = siteUrl(); const s = await getSettings(); const cut = Date.now() - 48 * 3600000;

@@ -197,15 +197,27 @@ export function Weather() {
 
 export function MainNav({ items, more }) {
   const [o, setO] = useState(false);
+  const [dd, setDd] = useState(null);
+  const wrap = useRef(null);
   const p = usePathname();
-  useEffect(() => setO(false), [p]);
+  useEffect(() => { setO(false); setDd(null); }, [p]);
+  // click / keyboard dropdown: a tap on «المزيد» has to open it, hover alone is not enough
+  useEffect(() => {
+    if (!dd) return;
+    const away = (e) => { if (wrap.current && !wrap.current.contains(e.target)) setDd(null); };
+    const esc = (e) => { if (e.key === 'Escape') setDd(null); };
+    document.addEventListener('mousedown', away);
+    document.addEventListener('touchstart', away);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('touchstart', away); document.removeEventListener('keydown', esc); };
+  }, [dd]);
   const on = (h) => (h === '/' ? p === '/' : p === h || p.startsWith(h + '/'));
-  return (<div className="nvr"><div className="w nvw">
-    <button className="burger" aria-label="القائمة" onClick={() => setO(!o)}>{o ? '✕' : '☰'}<span>القائمة</span></button>
+  return (<div className="nvr"><div className="w nvw" ref={wrap}>
+    <button className="burger" aria-label="القائمة" aria-expanded={o} onClick={() => setO(!o)}>{o ? '✕' : '☰'}<span>القائمة</span></button>
     <nav className={'nav2' + (o ? ' open' : '')}>
       {items.map((it) => it.kids ? (
-        <div key={it.label} className={'dd' + (it.kids.some((k) => on(k.href)) ? ' on' : '')}>
-          <button type="button" className="ddb">{it.label}<i /></button>
+        <div key={it.label} className={'dd' + (dd === it.label ? ' open' : '') + (it.kids.some((k) => on(k.href)) ? ' on' : '')}>
+          <button type="button" className="ddb" aria-haspopup="true" aria-expanded={dd === it.label} onClick={() => setDd(dd === it.label ? null : it.label)}>{it.label}<i /></button>
           <div className="ddm">{it.kids.map((k) => <Link key={k.href} href={k.href}>{k.label}</Link>)}</div>
         </div>
       ) : <Link key={it.href} href={it.href} className={on(it.href) ? 'on' : ''}>{it.label}</Link>)}

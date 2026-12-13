@@ -91,7 +91,7 @@ function Panel() {
   const undo = async (ids) => { setToast(null); const j = await api('trash.restore', { ids }); await load(); say(j.ok ? 'رجّعناه ✓' : (j.error || 'تعذر التراجع')); };
   if (!d) return <div style={{ padding: 40 }}>{bootErr ? <span>تعذر تحميل اللوحة. <button className="b" onClick={() => location.reload()}>إعادة المحاولة</button></span> : 'جاري التحميل...'}</div>;
   const unread = d.msgs.filter((m) => !m.read).length;
-  const T0 = [['ctrl', 'غرفة التحكم'], ['dash', 'الرئيسية'], ['articles', 'المقالات'], ['seo', 'جاهزية SEO'], ['cats', 'الأقسام'], ['authors', 'الكتّاب'], ['media', 'مكتبة الصور'], ['pages', 'الصفحات'], ['menu', 'القائمة والرئيسية'], ['look', 'الشكل والألوان'], ['site', 'إعدادات الموقع'], ['subs', `المشتركون (${d.subs.length})`], ['msgs', `الرسائل${unread ? ` (${unread})` : ''}`], ['trash', `سلة المهملات${d.trashN ? ` (${d.trashN})` : ''}`], ['backup', 'نسخ احتياطي'], ['audit', 'سجل النشاط']];
+  const T0 = [['ctrl', 'نظرة عامة'], ['dash', 'الرئيسية'], ['articles', 'المقالات'], ['seo', 'جاهزية SEO'], ['cats', 'الأقسام'], ['authors', 'الكتّاب'], ['media', 'مكتبة الصور'], ['pages', 'الصفحات'], ['menu', 'القائمة والرئيسية'], ['look', 'الشكل والألوان'], ['site', 'إعدادات الموقع'], ['subs', `المشتركون (${d.subs.length})`], ['msgs', `الرسائل${unread ? ` (${unread})` : ''}`], ['trash', `سلة المهملات${d.trashN ? ` (${d.trashN})` : ''}`], ['backup', 'نسخ احتياطي'], ['audit', 'سجل النشاط']];
   const owner = d.role === 'owner';
   const P = (x) => owner || (d.perms || []).includes(x);
   const vis = { ctrl: 1, dash: 1, articles: P('articles.write') || P('articles.editAll'), seo: P('articles.write') || P('articles.editAll'), cats: P('taxonomy'), authors: P('taxonomy'), media: P('media'), pages: P('pages'), menu: P('settings'), look: P('settings'), site: P('settings'), subs: P('inbox'), msgs: P('inbox'), trash: P('articles.delete') || P('media.delete') || P('inbox'), backup: P('backup'), audit: P('audit') };
@@ -167,23 +167,10 @@ function Ctrl({ d, load, say }) {
   return (<div className="dmg">
     <div className="bx dmx"><h4>حالة النشر الآن<small>نظرة سريعة قبل أي تحكم</small></h4>
       <div className="dhl">
-        <div><i className={'dot ' + (ap.on ? 'g' : 'r')} /><span>النشر التلقائي</span><b>{ap.on ? 'شغّال' : 'موقوف'}</b></div>
         <div><i className="dot g" /><span>منشور النهاردة</span><b>{todayN.toLocaleString('ar-EG')}</b></div>
         <div><i className={'dot ' + (pend ? 'o' : 'g')} /><span>في طابور إكس</span><b>{pend.toLocaleString('ar-EG')}</b></div>
         <div><i className="dot g" /><span>آخر نشر</span><b>{lastA ? fdate(lastA.publishedAt) : '—'}</b></div>
       </div></div>
-    <div className="bx"><h4>النشر التلقائي<small>تحكم في الأخبار اللي بتنزل من غير تدخل</small></h4>
-      <label className="ck"><input type="checkbox" checked={!!ap.on} onChange={(e) => setAp('on', e.target.checked)} />النشر التلقائي شغّال</label>
-      <Fld l="كل قد إيه ينشر خبر جديد"><select value={ap.cadenceMin || 10} onChange={(e) => setAp('cadenceMin', Number(e.target.value))}><option value={5}>كل 5 دقايق</option><option value={10}>كل 10 دقايق</option><option value={15}>كل ربع ساعة</option><option value={30}>كل نص ساعة</option><option value={60}>كل ساعة</option></select></Fld>
-      <label className="ck"><input type="checkbox" checked={!!ap.reviewFirst} onChange={(e) => setAp('reviewFirst', e.target.checked)} />راجع قبل النشر (الخبر ينزل مسودة تستنى موافقتك)</label>
-      <Fld l="ملاحظة لفريق النشر (اختياري)"><input value={ap.note || ''} onChange={(e) => setAp('note', e.target.value)} placeholder="مثال: ركّز على أخبار مصر الاقتصادية" /></Fld>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
-        <Fld l="أقل عدد كلمات"><input type="number" min="150" max="1200" value={ap.wordsMin || 350} onChange={(e) => setAp('wordsMin', Number(e.target.value))} /></Fld>
-        <Fld l="أكثر عدد كلمات"><input type="number" min="200" max="1500" value={ap.wordsMax || 450} onChange={(e) => setAp('wordsMax', Number(e.target.value))} /></Fld>
-        <Fld l="مدة تثبيت العاجل في الهيرو (ساعة)"><input type="number" min="0.25" max="72" step="0.25" value={ap.pinHoursDefault || 2} onChange={(e) => setAp('pinHoursDefault', Number(e.target.value))} /></Fld>
-      </div>
-      <p className="mt" style={{ gridColumn: '1 / -1' }}>الإيقاع الحالي: {(ap.cadenceMin || 10).toLocaleString('ar-EG')} دقيقة بين كل خبر — يعني حوالي {Math.round(1440 / (ap.cadenceMin || 10)).toLocaleString('ar-EG')} خبر في اليوم. طول المقال المستهدف: {(ap.wordsMin || 350).toLocaleString('ar-EG')}–{(ap.wordsMax || 450).toLocaleString('ar-EG')} كلمة، بمعلومة إضافية من المصدر مش حشو.</p>
-      <div className="dmsv"><button className="b pri" onClick={save}>حفظ إعدادات النشر</button></div></div>
     <div className="bx"><h4>طابور إكس (@bylammah)<small>المقالات المستنية النشر على إكس — وافق أو تخطّى</small></h4>
       <label className="ck"><input type="checkbox" checked={xOn} onChange={(e) => { set('xAuto', { ...(s.xAuto || {}), on: e.target.checked }); }} />النشر على إكس شغّال<small style={{ display: 'block', fontWeight: 400, color: '#6b7560', marginInlineStart: 24 }}>لما تقفله، الطابور بيسيب مكانه ومفيش أي بوست بينزل على إكس.</small></label>
       <div className="fl"><input placeholder="بحث في الطابور" value={q} onChange={(e) => setQ(e.target.value)} /><button className="b" onClick={loadXq}>تحديث</button><button className="b" disabled={busy === 'imp'} onClick={imp}>استيراد 48 ساعة</button><button className="b pri" onClick={save}>حفظ مفتاح إكس</button></div>
@@ -264,12 +251,11 @@ function Control({ d, load, say, setEdit }) {
       <div className="cr-c"><small>عاجل شغّال</small><b>{brk.length.toLocaleString('ar-EG')}</b><em>{pin[0] ? 'المثبت: ' + pin[0].title : 'مفيش مقال مثبت'}</em></div>
     </div>
 
-    <div className="bx"><h4>مفاتيح سريعة<small>شريط العاجل والنشر التلقائي من غير ما تسيب الصفحة</small></h4>
+    <div className="bx"><h4>مفاتيح سريعة<small>شريط العاجل من غير ما تسيب الصفحة</small></h4>
       <div className="cr-sw">
         <button className={s.tickerOn ? 'on' : ''} onClick={() => saveWith({ tickerOn: !s.tickerOn })}><i />شريط العاجل {s.tickerOn ? 'شغّال' : 'مقفول'}</button>
-        <button className={ap.on ? 'on' : ''} onClick={() => saveWith({ autoPub: { ...ap, on: !ap.on } })}><i />النشر التلقائي {ap.on ? 'شغّال' : 'موقوف'}</button>
       </div>
-      <p className="mt">شريط العاجل بيظهر أعلى الموقع بآخر الأخبار العاجلة. النشر التلقائي بيكمل نزول الأخبار كل {(ap.cadenceMin || 30).toLocaleString('ar-EG')} دقيقة — إيقافه بيوقف الفريق بس، مش بيأثر على المقالات المنشورة.</p>
+      <p className="mt">شريط العاجل بيظهر أعلى الموقع بآخر الأخبار العاجلة.</p>
     </div>
 
     <div className="bx"><h4>جدولة مقال<small>اختار مقال وحدد وقت النشر — هينزل لوحده في الوقت ده</small></h4>
