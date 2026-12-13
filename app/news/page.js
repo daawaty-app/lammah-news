@@ -4,7 +4,7 @@ import { Row } from '@/components/Parts';
 // Static (ISR) on purpose: reading searchParams made this the most expensive page on the site —
 // every visit and every bot hit re-rendered the whole listing on the server. Page 1 is prerendered
 // and refreshed on publish; deeper navigation goes to /archive.
-export const revalidate = 900;
+export const revalidate = 1800;
 export async function generateMetadata() {
   const arts = await publishedArticles();
   const newest = arts[0];

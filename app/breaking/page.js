@@ -2,7 +2,7 @@ import { isBrk } from '@/lib/brk';
 import { getCats, publishedArticles } from '@/lib/data';
 import { Row } from '@/components/Parts';
 export const metadata = { title: 'عاجل', description: 'الأخبار العاجلة أولًا بأول، بترتيب الأحدث.', alternates: { canonical: '/breaking' } };
-export const revalidate = 300;
+export const revalidate = 900;
 export default async function Breaking() {
   const cats = await getCats();
   // Breaking stories still inside the breaking window (12h by default, lib/brk), newest first.
