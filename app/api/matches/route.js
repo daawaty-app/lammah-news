@@ -1,6 +1,6 @@
 import { getMatches } from '@/lib/matches';
 import { getSettings } from '@/lib/data';
-export const revalidate = 300;
+export const revalidate = 600;
 export async function GET() {
   const s = await getSettings();
   const m = await getMatches(s.matchLeagues?.length ? s.matchLeagues : null);

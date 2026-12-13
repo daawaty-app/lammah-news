@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { getSettings, getCats, publishedArticles, siteUrl } from '@/lib/data';
 import { Card, dt } from '@/components/Parts';
-export const revalidate = 1800;
+export const revalidate = 3600;
 // Static (ISR): no searchParams, so a category page is rendered once per revalidate window instead
 // of on every visit.
 export async function generateStaticParams() {

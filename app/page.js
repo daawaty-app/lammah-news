@@ -5,7 +5,7 @@ import { Newsletter } from '@/components/Client';
 import { MatchesWidget } from '@/components/Matches';
 import { getMatches } from '@/lib/matches';
 
-export const revalidate = 900;
+export const revalidate = 1800;
 export async function generateMetadata() {
   const s = await getSettings();
   return { title: { absolute: s.name + ' | ' + s.tagline }, description: s.description, alternates: { canonical: '/' } };

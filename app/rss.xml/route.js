@@ -1,6 +1,6 @@
 import { getSettings, publishedArticles, siteUrl } from '@/lib/data';
 const x = (s) => String(s || '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-export const revalidate = 600;
+export const revalidate = 1800;
 export async function GET() {
   const s = await getSettings();
   const l = (await publishedArticles()).slice(0, 50);

@@ -17,13 +17,19 @@ export function MatchRow({ m }) {
     </div>
   );
 }
-function useLive(initial) {
+function useLive(initial, every = 0) {
   const [ms, setMs] = useState(initial);
-  useEffect(() => { const f = () => fetch('/api/matches').then((r) => r.json()).then((j) => j.matches && setMs(j.matches)).catch(() => {}); const i = setInterval(f, 300000); return () => clearInterval(i); }, []);
+  // every = 0: no polling. The page's ISR render is the source, so a visitor costs nothing on the
+  // server. Only /live and /matches poll, and only while the tab is visible.
+  useEffect(() => {
+    if (!every) return;
+    const f = () => { if (document.hidden) return; fetch('/api/matches').then((r) => r.json()).then((j) => j.matches && setMs(j.matches)).catch(() => {}); };
+    const i = setInterval(f, every); return () => clearInterval(i);
+  }, [every]);
   return ms;
 }
 export function MatchesPage({ initial, leagues }) {
-  const ms = useLive(initial);
+  const ms = useLive(initial, 900000);
   const days = useMemo(() => { const a = []; for (let i = -1; i <= 5; i++) { const t = Date.now() + i * 86400000; a.push({ k: day(t), t }); } return a; }, []);
   const today = day(Date.now());
   const [d, setD] = useState(today); const [lg, setLg] = useState('');
@@ -52,7 +58,7 @@ export function MatchesWidget({ initial }) {
 }
 
 export function LivePage({ initial }) {
-  const ms = useLive(initial); const today = day(Date.now());
+  const ms = useLive(initial, 300000); const today = day(Date.now());
   const live = ms.filter((m) => m.state === 'in');
   const up = ms.filter((m) => m.state === 'pre' && day(m.t) === today && m.t > Date.now() - 600000);
   const done = ms.filter((m) => m.state === 'post' && day(m.t) === today);
