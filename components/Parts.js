@@ -57,16 +57,18 @@ export function SecHead({ title, href, bar = false }) {
 export function MostRead({ list }) {
   return (<div className="mr">{list.map((a) => (<Link key={a.id} href={`/article/${a.slug}`}><h4>{dt(a)}</h4></Link>))}</div>);
 }
-export function Pager({ page, pages, base }) {
+export function Pager({ page, pages, base, pathMode }) {
   if (pages <= 1) return null;
   const sep = base.includes('?') ? '&' : '?';
+  // pathMode: /archive/2 instead of /archive?page=2, so the target route can stay static.
+  const href = (n) => (pathMode ? (n === 1 ? base : base + '/' + n) : `${base}${sep}page=${n}`);
   // Bounded window: a 1585-article archive would otherwise render 132 links into the HTML on every
   // render, which costs server CPU and page weight for nothing.
   const win = new Set([1, pages, page, page - 1, page + 1, page - 2, page + 2]);
   const nums = [...win].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b);
   const out = []; let prev = 0;
   for (const n of nums) { if (prev && n - prev > 1) out.push('gap' + n); out.push(n); prev = n; }
-  return (<div className="pager">{out.map((n) => (typeof n === 'string' ? <span key={n} style={{ padding: '0 4px' }}>…</span> : <Link key={n} href={`${base}${sep}page=${n}`} className={n === page ? 'on' : ''}>{n}</Link>))}</div>);
+  return (<div className="pager">{out.map((n) => (typeof n === 'string' ? <span key={n} style={{ padding: '0 4px' }}>…</span> : <Link key={n} href={href(n)} className={n === page ? 'on' : ''}>{n}</Link>))}</div>);
 }
 
 export function AdBanner({ s }) {

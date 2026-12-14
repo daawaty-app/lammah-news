@@ -13,6 +13,12 @@ function staticImgRewrites() {
 
 export default { reactStrictMode: true, images: { unoptimized: true }, poweredByHeader: false, experimental: { serverActions: { bodySizeLimit: '8mb' } },
   async redirects() { return [
+    // The archive used to paginate with "?page=N", which forced a server render of 250 articles
+    // on every visit. The pages now live at /archive/N; these rules keep every old link working.
+    ...Array.from({ length: 20 }, (_, i) => {
+      const n = i + 1;
+      return { source: '/archive', has: [{ type: 'query', key: 'page', value: String(n) }], destination: n === 1 ? '/archive' : '/archive/' + n, permanent: true };
+    }),
     // Duplicate consolidation: the earlier, shorter copy of the Bondi anniversary story
     // now 301s to the fuller article published later the same day.
     { source: '/article/bondi-beach-hanukkah-attack-anniversary-we-are-one-concert-albanese-2026', destination: '/article/bondi-beach-attack-first-anniversary-commemoration-sydney-albanese-thwi', permanent: true },
