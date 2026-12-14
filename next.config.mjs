@@ -15,9 +15,11 @@ export default { reactStrictMode: true, images: { unoptimized: true }, poweredBy
   async redirects() { return [
     // The archive used to paginate with "?page=N", which forced a server render of 250 articles
     // on every visit. The pages now live at /archive/N; these rules keep every old link working.
-    ...Array.from({ length: 20 }, (_, i) => {
-      const n = i + 1;
-      return { source: '/archive', has: [{ type: 'query', key: 'page', value: String(n) }], destination: n === 1 ? '/archive' : '/archive/' + n, permanent: true };
+    // page=1 is deliberately absent: /archive?page=1 already serves page one from the static
+    // route, and a rule for it would redirect to itself.
+    ...Array.from({ length: 19 }, (_, i) => {
+      const n = i + 2;
+      return { source: '/archive', has: [{ type: 'query', key: 'page', value: String(n) }], destination: '/archive/' + n, permanent: true };
     }),
     // Duplicate consolidation: the earlier, shorter copy of the Bondi anniversary story
     // now 301s to the fuller article published later the same day.
