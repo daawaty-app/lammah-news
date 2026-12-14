@@ -1,6 +1,8 @@
 import { getSettings, publishedArticles, siteUrl } from '@/lib/data';
+// Always the newest items: feeds must not serve a stale copy.
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 const x = (s) => String(s || '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-export const revalidate = 1800;
 export async function GET() {
   const s = await getSettings();
   const l = (await publishedArticles()).slice(0, 50);
@@ -24,5 +26,5 @@ export async function GET() {
     `<image><url>${x(logo)}</url><title>${x(s.name)}</title><link>${u}</link></image>` +
     `<atom:link href="${u}/rss.xml" rel="self" type="application/rss+xml" />` +
     `${items}</channel></rss>`;
-  return new Response(xml, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, s-maxage=300, stale-while-revalidate=600' } });
+  return new Response(xml, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'no-store, max-age=0, must-revalidate' } });
 }

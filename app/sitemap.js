@@ -1,5 +1,7 @@
 import { publishedArticles, getCats, siteUrl } from '@/lib/data';
-export const revalidate = 3600;
+// Always regenerated: a cached copy must never lag behind the published set.
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 export default async function sitemap() {
   const u = siteUrl(); const a = await publishedArticles(); const c = await getCats();
   const pages = ['about','identity','team','editorial','platforms','privacy','terms'].map((k) => ({ url: `${u}/p/${k}` }));
