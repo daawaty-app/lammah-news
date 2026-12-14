@@ -17,7 +17,7 @@ export default { reactStrictMode: true, images: { unoptimized: true }, poweredBy
     // on every visit. The pages now live at /archive/N; these rules keep every old link working.
     // page=1 is deliberately absent: /archive?page=1 already serves page one from the static
     // route, and a rule for it would redirect to itself.
-    ...Array.from({ length: 19 }, (_, i) => {
+    ...Array.from({ length: 29 }, (_, i) => {
       const n = i + 2;
       return { source: '/archive', has: [{ type: 'query', key: 'page', value: String(n) }], destination: '/archive/' + n, permanent: true };
     }),

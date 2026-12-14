@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
 import { getSettings, getCats, publishedArticles, siteUrl, fmtDT } from '@/lib/data';
 import { dt, Pager } from '@/components/Parts';
 
@@ -20,8 +19,10 @@ export async function ArchiveView({ page }) {
   const cats = await getCats();
   const all = await publishedArticles();
   const pages = Math.max(1, Math.ceil(all.length / PER));
-  if (page > pages) notFound();
-  const arts = all.slice((page - 1) * PER, page * PER);
+  // A page number at or past the end shows the last page instead of a 404, so an old or crawled
+  // "?page=8" link can never dead-end on the site.
+  const pg = Math.min(Math.max(1, page), pages);
+  const arts = all.slice((pg - 1) * PER, pg * PER);
   const groups = [];
   let cur = null;
   for (const a of arts) {
@@ -40,7 +41,7 @@ export async function ArchiveView({ page }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <div className="ph1">
         <h1>كل المقالات</h1>
-        <p>{all.length.toLocaleString('ar-EG')} مقال منشور حتى الآن، مرتبة بالشهر. اضغط أي عنوان لفتح المقال.{pages > 1 ? ` (صفحة ${page.toLocaleString('ar-EG')} من ${pages.toLocaleString('ar-EG')})` : ''}</p>
+        <p>{all.length.toLocaleString('ar-EG')} مقال منشور حتى الآن، مرتبة بالشهر. اضغط أي عنوان لفتح المقال.{pages > 1 ? ` (صفحة ${pg.toLocaleString('ar-EG')} من ${pages.toLocaleString('ar-EG')})` : ''}</p>
       </div>
       <div className="tags" style={{ marginBottom: 26 }}>
         {cats.map((c) => <Link key={c.id} href={`/category/${c.slug}`}>{c.name}</Link>)}
@@ -62,7 +63,7 @@ export async function ArchiveView({ page }) {
           </ul>
         </section>
       ))}
-      <Pager page={page} pages={pages} base="/archive" pathMode />
+      <Pager page={pg} pages={pages} base="/archive" pathMode />
       <p style={{ color: 'var(--muted)', fontSize: 14 }}>أحدث مقال: {all[0] ? fmtDT(all[0].publishedAt) : '—'}</p>
     </div>
   );

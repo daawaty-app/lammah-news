@@ -11,8 +11,17 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }) {
   const { page } = await params;
-  const n = Number(page) || 2;
-  return { title: `كل المقالات - صفحة ${n}`, alternates: { canonical: `/archive/${n}` } };
+  const n = Math.max(2, Number(page) || 2);
+  // Past the last page the view shows the last page, so the canonical points there, not at the
+  // out-of-range number.
+  let p = n;
+  try {
+    const { publishedArticles } = await import('@/lib/data');
+    const { PER } = await import('@/components/ArchiveView');
+    const pages = Math.max(1, Math.ceil((await publishedArticles()).length / PER));
+    p = Math.min(n, pages);
+  } catch {}
+  return { title: `كل المقالات - صفحة ${p}`, alternates: { canonical: `/archive/${p}` } };
 }
 
 export default async function Page({ params }) {
