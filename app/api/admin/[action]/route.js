@@ -31,7 +31,13 @@ export async function POST(req, { params }) {
     if (!adminKeySet() && process.env.NODE_ENV === 'production') return bad('مفتاح الأدمن غير مضبوط على السيرفر');
     const un = String(b.user || '').trim().toLowerCase();
     let tok = null;
-    if (!un || un === 'owner' || un === 'admin') { if (keyOk(b.key)) tok = makeToken('owner', 'owner'); }
+    if (!un || un === 'owner' || un === 'admin') {
+      let okKey = false;
+      const opw = J(await hget('lm:ownerpw', 'pw'));
+      if (opw && opw.salt && opw.hash) okKey = pwOk(b.key, opw.salt, opw.hash);
+      else okKey = keyOk(b.key);
+      if (okKey) tok = makeToken('owner', 'owner');
+    }
     else { const u = J((await hgetall('lm:users'))[un]); if (u && u.disabled && pwOk(b.key, u.salt, u.hash)) { await audit(un, 'editor', 'login.blocked', 'حساب موقوف'); return bad('الحساب موقوف، كلم المالك', 403); } if (u && pwOk(b.key, u.salt, u.hash)) { tok = makeToken('editor', un); await hset('lm:users', un, JSON.stringify({ ...u, last: Date.now() })); } else keyOk('x'); }
     if (!tok) {
       rl.n++; tries.set(f, rl);
@@ -73,6 +79,18 @@ export async function POST(req, { params }) {
   switch (action) {
     // Authenticated callers can ask where the panel lives; the answer never leaves a session.
     case 'where': return ok({ path: adminPath() });
+    // Rotating the owner password: once a hash exists here it replaces the ADMIN_KEY for owner
+    // logins, so the old key stops working. Setting it needs an owner session.
+    case 'owner.pw': {
+      if (me.role !== 'owner') return bad('للمالك فقط', 403);
+      const nw = String(b.password || '');
+      if (nw.length < 12) return bad('كلمة السر 12 حرف على الأقل');
+      const salt = crypto.randomBytes(16).toString('hex');
+      await hset('lm:ownerpw', 'pw', JSON.stringify({ salt, hash: hashPw(nw, salt), at: Date.now() }));
+      await audit(me.user, me.role, 'owner.pw', 'تغيير كلمة سر المالك');
+      return ok();
+    }
+    case 'owner.pw.status': { if (me.role !== 'owner') return bad('للمالك فقط', 403); const r = J(await hget('lm:ownerpw', 'pw')); return ok({ set: !!(r && r.hash), at: (r && r.at) || 0 }); }
     case 'bootstrap': {
       const [settings, cats, authors, pages, subs, msgs, media] = await Promise.all([D.getSettings(), D.getCats(), D.getAuthors(), D.getPages(), D.subscribers(), D.messages(), hgetall('lm:media')]);
       return ok({ trashN: (await trashAll()).length, role: me.role, me: me.user, roleName, perms: perms ? [...perms] : null, persistent, settings, cats, authors, pages, subs: can('inbox') ? subs : [], msgs: can('inbox') ? msgs : [], media: Object.values(media).map(J).filter(Boolean).sort((a, b) => b.at - a.at) });
