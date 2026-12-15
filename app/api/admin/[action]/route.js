@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import crypto from 'node:crypto';
-import { checkToken, keyOk, makeToken, adminKeySet, hashPw, pwOk } from '@/lib/auth';
+import { checkToken, keyOk, makeToken, adminKeySet, hashPw, pwOk, adminPath, SESSION_COOKIE, SESSION_MAX_AGE } from '@/lib/auth';
 import * as D from '@/lib/data';
 import { persistent, set, get, del, hset, hdel, hgetall, hget, J } from '@/lib/store';
 
@@ -12,33 +12,47 @@ const TR = 'lm:trash'; const TTL = 30 * 864e5;
 const trashPut = async (kind, data, title, by, extra = {}) => { const id = D.rid(); await hset(TR, id, JSON.stringify({ id, kind, title: String(title || '').slice(0, 200), data, deletedAt: Date.now(), deletedBy: by, ...extra })); return id; };
 const trashAll = async () => { const o = await hgetall(TR); const out = []; for (const [k, v] of Object.entries(o)) { const t = J(v); if (!t) continue; if (Date.now() - t.deletedAt > TTL) { if (t.kind === 'media') await del('lm:img:' + t.data.id); await hdel(TR, k); continue; } out.push(t); } return out.sort((a, b) => b.deletedAt - a.deletedAt); };
 const tries = globalThis.__lm_tries || (globalThis.__lm_tries = new Map());
+// Login throttling: RL_MAX failed tries inside RL_WIN minutes per IP, stored in the database so
+// every server instance shares the same counter (memory map is only a fallback).
+const RL_WIN = 15 * 60 * 1000; const RL_MAX = 5;
 
 export async function POST(req, { params }) {
   const { action } = await params;
   let b = {}; try { b = await req.json(); } catch {}
   const ck = await cookies();
   if (action === 'login') {
-    const ip = req.headers.get('x-forwarded-for') || 'x'; const t = tries.get(ip) || { n: 0, at: Date.now() };
-    if (Date.now() - t.at > 600000) { t.n = 0; t.at = Date.now(); }
-    if (t.n >= 8) return bad('محاولات كتير، استنى شوية', 429);
+    const ip = (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim() || 'x';
+    const f = 'ip:' + crypto.createHash('sha256').update(ip).digest('hex').slice(0, 24);
+    let rl = null;
+    try { rl = J(await hget('lm:rl', f)); } catch {}
+    if (!rl) rl = tries.get(f) || null;
+    if (!rl || Date.now() - rl.at > RL_WIN) rl = { n: 0, at: Date.now() };
+    if (rl.n >= RL_MAX) return Response.json({ ok: false, error: 'محاولات كتير، استنى ربع ساعة' }, { status: 429, headers: { 'retry-after': String(Math.max(60, Math.ceil((RL_WIN - (Date.now() - rl.at)) / 1000))) } });
     if (!adminKeySet() && process.env.NODE_ENV === 'production') return bad('مفتاح الأدمن غير مضبوط على السيرفر');
     const un = String(b.user || '').trim().toLowerCase();
     let tok = null;
     if (!un || un === 'owner' || un === 'admin') { if (keyOk(b.key)) tok = makeToken('owner', 'owner'); }
     else { const u = J((await hgetall('lm:users'))[un]); if (u && u.disabled && pwOk(b.key, u.salt, u.hash)) { await audit(un, 'editor', 'login.blocked', 'حساب موقوف'); return bad('الحساب موقوف، كلم المالك', 403); } if (u && pwOk(b.key, u.salt, u.hash)) { tok = makeToken('editor', un); await hset('lm:users', un, JSON.stringify({ ...u, last: Date.now() })); } else keyOk('x'); }
-    if (!tok) { t.n++; tries.set(ip, t); await audit(un || 'owner', '', 'login.fail', 'محاولة دخول فاشلة'); return bad('بيانات الدخول غلط', 401); }
+    if (!tok) {
+      rl.n++; tries.set(f, rl);
+      try { await hset('lm:rl', f, JSON.stringify(rl)); } catch {}
+      await audit(un || 'owner', '', 'login.fail', 'محاولة دخول فاشلة');
+      return bad('بيانات الدخول غلط', 401);
+    }
+    tries.delete(f);
+    try { await hdel('lm:rl', f); } catch {}
     await audit(un || 'owner', un && un !== 'owner' && un !== 'admin' ? 'editor' : 'owner', 'login.ok', '');
-    ck.set('lm_admin', tok, { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 14 });
+    ck.set(SESSION_COOKIE, tok, { httpOnly: true, secure: true, sameSite: 'strict', path: '/', maxAge: SESSION_MAX_AGE });
     return Response.json({ ok: true });
   }
-  if (action === 'logout') { ck.delete('lm_admin'); return Response.json({ ok: true }); }
-  const me = checkToken(ck.get('lm_admin')?.value);
+  if (action === 'logout') { ck.delete(SESSION_COOKIE); return Response.json({ ok: true }); }
+  const me = checkToken(ck.get(SESSION_COOKIE)?.value);
   if (!me) return bad('غير مصرح', 401);
   let perms = null; let roleName = 'مهند';
   if (me.role === 'editor') {
     const u = J((await hgetall('lm:users'))[me.user]);
     const r = u && J((await hgetall('lm:roles'))[u.role]);
-    if (!u || !r || u.disabled) { ck.delete('lm_admin'); return bad('غير مصرح', 401); }
+    if (!u || !r || u.disabled) { ck.delete(SESSION_COOKIE); return bad('غير مصرح', 401); }
     perms = new Set(r.perms || []); roleName = r.name;
     if (r.v !== 2 && perms.has('articles.publish')) { perms.add('articles.breaking'); perms.add('media.delete'); }
     if (r.v !== 2 && perms.has('media')) perms.add('media.delete');
@@ -57,6 +71,8 @@ export async function POST(req, { params }) {
   const mapArts = (arts) => arts.filter((x) => can('articles.editAll') || x.createdBy === me.user || !perms).map((x) => { const r = D.stripBody(x); if (typeof r.bodyLen !== 'number') r.bodyLen = String(x.body || '').length; if (typeof r.hasH2 !== 'boolean') r.hasH2 = /^##\s/m.test(String(x.body || '')); return r; }).sort((a, b) => b.updatedAt - a.updatedAt);
 
   switch (action) {
+    // Authenticated callers can ask where the panel lives; the answer never leaves a session.
+    case 'where': return ok({ path: adminPath() });
     case 'bootstrap': {
       const [settings, cats, authors, pages, subs, msgs, media] = await Promise.all([D.getSettings(), D.getCats(), D.getAuthors(), D.getPages(), D.subscribers(), D.messages(), hgetall('lm:media')]);
       return ok({ trashN: (await trashAll()).length, role: me.role, me: me.user, roleName, perms: perms ? [...perms] : null, persistent, settings, cats, authors, pages, subs: can('inbox') ? subs : [], msgs: can('inbox') ? msgs : [], media: Object.values(media).map(J).filter(Boolean).sort((a, b) => b.at - a.at) });
