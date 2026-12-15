@@ -11,7 +11,7 @@ export async function generateStaticParams() {
 }
 export async function generateMetadata({ params }) {
   const { tag } = await params; const t = decodeURIComponent(tag);
-  return { title: '#' + String(t).trim().replace(/\s+/g, '_'), alternates: { canonical: `/tag/${encodeURIComponent(t)}` } };
+  return { title: '#' + String(t).trim().replace(/\s+/g, '_'), alternates: { canonical: `/tag/${encodeURIComponent(t)}` }, robots: { index: false, follow: true, googleBot: { index: false, follow: true } } };
 }
 export default async function Tag({ params }) {
   const { tag } = await params; const t = decodeURIComponent(tag);
