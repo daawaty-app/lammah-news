@@ -1,0 +1,28 @@
+name: deploy
+
+# Deploys main to Vercel with a token instead of the dashboard Git integration, so a blocked
+# Git integration cannot stop publishing. Needs one repository secret: VERCEL_TOKEN.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: team_u6mAtsG7uOcqGC27rGRG4SAj
+      VERCEL_PROJECT_ID: prj_nk8oeeYSB3hmbhz4j1uTgJMAfYwM
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Deploy to production
+        run: npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
