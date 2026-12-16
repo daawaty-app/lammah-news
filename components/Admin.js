@@ -140,53 +140,26 @@ function Donut({ rows }) {
     <text x="50" y="49" textAnchor="middle" className="dnn">{tot.toLocaleString('ar-EG')}</text><text x="50" y="63" textAnchor="middle" className="dnl">منشور</text></svg>
     <ul>{rows.map((r, i) => <li key={r.c.id}><i style={{ background: cols[i % 6] }} /><span>{r.c.name}</span><b>{r.n.toLocaleString('ar-EG')}</b></li>)}</ul></div>;
 }
-const XST = { pending: 'في الانتظار', approved: 'موافق عليه', skipped: 'متخطّى', posted: 'اتنشر' };
 
 function Ctrl({ d, load, say }) {
-  const [s, set, save] = useSettings(d, load, say);
-  const ap = s.autoPub || { on: true, cadenceMin: 10, reviewFirst: false, note: '' };
-  const xOn = !(s.xAuto && s.xAuto.on === false);
-  const setAp = (k, v) => set('autoPub', { ...ap, [k]: v });
-  const [q, setQ] = useState(''); const [xq, setXq] = useState(null); const [busy, setBusy] = useState('');
-  const loadXq = useCallback(async () => { try { const j = await api('xq.list'); if (j.ok) setXq(j.xq || []); } catch {} }, []);
-  useEffect(() => { loadXq(); }, [loadXq]);
+  const [s] = useSettings(d, load, say);
   const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
   const pub = d.articles.filter((a) => a.status === 'published').sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0));
   const todayN = pub.filter((a) => (a.publishedAt || 0) >= dayStart.getTime()).length;
   const lastA = pub[0];
-  const rows = (xq || []).filter((x) => !q || (x.title || '').includes(q) || (x.slug || '').includes(q));
-  const pend = (xq || []).filter((x) => x.status === 'pending').length;
-  async function imp() {
-    setBusy('imp'); const j = await api('xq.import', { hours: 48 }); setBusy('');
-    if (j.ok) { say('اتضاف ' + j.added.toLocaleString('ar-EG') + ' مقال للطابور'); loadXq(); } else say(j.error || 'تعذر الاستيراد');
-  }
-  async function mark(slug, status) {
-    setBusy(slug); const j = await api('xq.mark', { slug, status }); setBusy('');
-    if (j.ok) { setXq((p) => (p || []).map((x) => (x.slug === slug ? { ...x, status } : x))); say('تم'); } else say(j.error || 'تعذر الحفظ');
-  }
   return (<div className="dmg">
     <div className="bx dmx"><h4>حالة النشر الآن<small>نظرة سريعة قبل أي تحكم</small></h4>
       <div className="dhl">
         <div><i className="dot g" /><span>منشور النهاردة</span><b>{todayN.toLocaleString('ar-EG')}</b></div>
-        <div><i className={'dot ' + (pend ? 'o' : 'g')} /><span>في طابور إكس</span><b>{pend.toLocaleString('ar-EG')}</b></div>
         <div><i className="dot g" /><span>آخر نشر</span><b>{lastA ? fdate(lastA.publishedAt) : '—'}</b></div>
       </div></div>
-    <div className="bx"><h4>طابور إكس (@bylammah)<small>المقالات المستنية النشر على إكس — وافق أو تخطّى</small></h4>
-      <label className="ck"><input type="checkbox" checked={xOn} onChange={(e) => { set('xAuto', { ...(s.xAuto || {}), on: e.target.checked }); }} />النشر على إكس شغّال<small style={{ display: 'block', fontWeight: 400, color: '#6b7560', marginInlineStart: 24 }}>لما تقفله، الطابور بيسيب مكانه ومفيش أي بوست بينزل على إكس.</small></label>
-      <div className="fl"><input placeholder="بحث في الطابور" value={q} onChange={(e) => setQ(e.target.value)} /><button className="b" onClick={loadXq}>تحديث</button><button className="b" disabled={busy === 'imp'} onClick={imp}>استيراد 48 ساعة</button><button className="b pri" onClick={save}>حفظ مفتاح إكس</button></div>
-      {xq === null ? <p className="mt">جاري التحميل...</p> : rows.length ? rows.map((x) => (<div className="rw" key={x.slug}><div><span>{x.title}</span><small>{fdate(x.at)} · {x.slug}</small></div>
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}><em className={'st ' + (x.status === 'posted' ? 'published' : x.status === 'pending' ? 'draft' : '')}>{XST[x.status] || x.status}</em>
-          {x.status === 'pending' && <><button className="b pri" disabled={busy === x.slug} onClick={() => mark(x.slug, 'approved')}>موافقة</button><button className="b dg" disabled={busy === x.slug} onClick={() => mark(x.slug, 'skipped')}>تخطّي</button></>}
-          {x.status === 'approved' && <button className="b" onClick={() => mark(x.slug, 'pending')}>إرجاع للانتظار</button>}
-          {x.postUrl && <a className="b" href={x.postUrl} target="_blank" rel="noreferrer">البوست ↗</a>}</div></div>)) : <p className="mt">الطابور فاضي — كل المقالات اتنشرت على إكس.</p>}
-    </div>
     <ChangeLog />
   </div>);
 }
 
 function ChangeLog() {
   const [log, setLog] = useState(null);
-  const LBL = { 'article.save': 'حفظ مقال', 'article.delete': 'نقل مقال للسلة', 'article.bulk': 'تعديل جماعي', 'settings.save': 'تعديل الإعدادات', 'cats.save': 'تعديل الأقسام', 'authors.save': 'تعديل الكتّاب', 'pages.save': 'تعديل الصفحات', 'media.upload': 'رفع صورة', 'media.delete': 'نقل صورة للسلة', 'xq.import': 'استيراد طابور إكس', 'xq.mark': 'حالة في طابور إكس', 'login.ok': 'دخول', 'login.fail': 'محاولة دخول فاشلة', 'trash.restore': 'استعادة من السلة', 'trash.purge': 'حذف نهائي', 'users.save': 'حفظ حساب', 'export': 'تصدير', 'import': 'استيراد' };
+  const LBL = { 'article.save': 'حفظ مقال', 'article.delete': 'نقل مقال للسلة', 'article.bulk': 'تعديل جماعي', 'settings.save': 'تعديل الإعدادات', 'cats.save': 'تعديل الأقسام', 'authors.save': 'تعديل الكتّاب', 'pages.save': 'تعديل الصفحات', 'media.upload': 'رفع صورة', 'media.delete': 'نقل صورة للسلة', 'login.ok': 'دخول', 'login.fail': 'محاولة دخول فاشلة', 'trash.restore': 'استعادة من السلة', 'trash.purge': 'حذف نهائي', 'users.save': 'حفظ حساب', 'export': 'تصدير', 'import': 'استيراد' };
   useEffect(() => { api('audit.list').then((j) => setLog(j.ok ? j.log : [])).catch(() => setLog([])); }, []);
   return (<div className="bx"><h4>آخر التغييرات<small>مين عدّل إيه وامتى — آخر 8 أحداث</small></h4>
     {log === null ? <p className="mt">جاري التحميل...</p> : log.length ? <div className="tw"><table className="tbl"><thead><tr><th>الوقت</th><th>الحساب</th><th>الإجراء</th><th>التفاصيل</th></tr></thead><tbody>
