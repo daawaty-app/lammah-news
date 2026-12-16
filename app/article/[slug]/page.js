@@ -48,6 +48,7 @@ export default async function Article({ params }) {
     {a.image && <div className="hero-img"><img src={a.image} alt={a.title} />{(a.imgAuthor || a.imgLic) && !/^(cc0|public domain)/i.test(a.imgLic || '') && <ImgInfo title={a.imgTitle} url={a.imgUrl} author={a.imgAuthor} lic={a.imgLic} />}{a.imgCaption && <div className="img-cr">{a.imgCaption}</div>}</div>}
     {a.image && (a.imgAuthor || a.imgLic) && <div className="pr-only pr-cr">الصورة: {[a.imgTitle, a.imgAuthor, a.imgLic].filter(Boolean).join(' - ')}</div>}
     <div className="body" dangerouslySetInnerHTML={{ __html: md(a.body) }} />
+    {(a.srcName || a.srcUrl) && <div className="src-line" style={{ fontSize: 13, color: "#6b7560", margin: "6px 0 22px", paddingTop: 10, borderTop: "1px solid rgba(0,0,0,.09)" }}>المصدر: {a.srcUrl ? <a href={a.srcUrl} target="_blank" rel="nofollow noopener noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>{a.srcName || a.srcUrl}</a> : a.srcName}</div>}
     <AdBanner s={s} />
     {(a.tags || []).length > 0 && <div className="tags">{a.tags.map((t) => <Link key={t} href={`/tag/${encodeURIComponent(t)}`}>#{t.trim().replace(/\s+/g, '_')}</Link>)}</div>}
     <div className="pr-only pr-foot">{a.srcName ? <div>المصدر: {a.srcName}</div> : null}<div>تاريخ النشر: {fmtDT(a.publishedAt)}</div><div>{url}</div></div>
