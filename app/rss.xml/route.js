@@ -25,5 +25,5 @@ export async function GET() {
     `<image><url>${x(logo)}</url><title>${x(s.name)}</title><link>${u}</link></image>` +
     `<atom:link href="${u}/rss.xml" rel="self" type="application/rss+xml" />` +
     `${items}</channel></rss>`;
-  return new Response(xml, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, s-maxage=60, stale-while-revalidate=60' } });
+  return new Response(xml, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, s-maxage=30' } });
 }
