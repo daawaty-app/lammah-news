@@ -41,7 +41,7 @@ export default async function Article({ params }) {
     {a.excerpt && <p className="ex">{a.excerpt}</p>}
     <div className="byl meta">
       {au && <Link href={`/author/${au.slug}`} style={{ fontWeight: 800, color: 'var(--text)' }}>{au.name}</Link>}
-      <span>{fmtDT(a.publishedAt)}</span><span>قراءة {readMins(a.body).toLocaleString('ar-EG')} دقائق</span><span>{a.views.toLocaleString('ar-EG')} مشاهدة</span>
+      <span>{fmtDT(a.publishedAt)}</span>{(a.updatedAt || 0) - (a.publishedAt || 0) > 1800e3 && <span>آخر تحديث {fmtDT(a.updatedAt)}</span>}<span>قراءة {readMins(a.body).toLocaleString('ar-EG')} دقائق</span><span>{a.views.toLocaleString('ar-EG')} مشاهدة</span>
       <FontPop />
     </div>
     <ReadTools />
