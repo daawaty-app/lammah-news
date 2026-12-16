@@ -190,6 +190,7 @@ export async function POST(req, { params }) {
         imgCaption: a.imgCaption || '', notes: a.notes || '', srcName: a.srcName || '', srcUrl: a.srcUrl || '', imgNote: a.imgNote || '', imgTitle: a.imgTitle || '', imgUrl: a.imgUrl || '', imgAuthor: a.imgAuthor || '', imgLic: a.imgLic || '',
         publishedAt: a.publishedAt ? Number(a.publishedAt) : (old?.publishedAt || now), updatedAt: now,
       };
+      if (b.keepUpdatedAt && old?.updatedAt) out.updatedAt = old.updatedAt;
       out.createdBy = old?.createdBy || (perms ? me.user : 'owner');
       if (perms && !can('articles.publish')) { out.status = old ? old.status : 'draft'; }
       if (perms && !can('articles.breaking')) { out.featured = old ? !!old.featured : false; out.breaking = old ? !!old.breaking : false; out.pinnedAt = old ? old.pinnedAt || 0 : 0; }

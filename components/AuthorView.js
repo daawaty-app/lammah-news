@@ -15,7 +15,7 @@ export async function AuthorView({ slug, page }) {
   // Same rule as the archive: past the end shows the last page rather than a dead end.
   const pg = Math.min(Math.max(1, page), pages);
   const list = all.slice((pg - 1) * PER, pg * PER);
-  return (<div className="w sec"><div className="ph1"><h1>{au.name}</h1><p>{au.bio}</p></div>
+  return (<div className="w sec"><div className="ph1"><h1>{au.name}</h1>{au.beat ? <p style={{ fontWeight: 700, margin: '4px 0 0' }}>{au.beat}</p> : null}<p>{au.bio}</p>{au.editorial ? <p style={{ fontSize: 13, opacity: 0.75, margin: '6px 0 0' }}>اسم تحريري ضمن فريق لماح</p> : null}</div>
     <div className="grid g3">{list.map((a) => <Card key={a.id} a={a} cats={cats} />)}</div>
     <Pager page={pg} pages={pages} base={'/author/' + encodeURIComponent(au.slug)} pathMode />
   </div>);
