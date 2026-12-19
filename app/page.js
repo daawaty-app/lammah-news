@@ -12,7 +12,8 @@ export async function generateMetadata() {
 }
 export default async function Home() {
   const s = await getSettings(); const cats = await getCats();
-  const arts = await publishedArticles();
+  // الدايجست اليومي بيتعاد فيه نفس المحتوى: ممنوع يظهر في الرئيسية (noindex + بلا رابط)
+  const arts = (await publishedArticles()).filter((a) => !String(a.slug || '').startsWith('digest-'));
   // auto-rotate: lead = newest article; side = newest ones from different sections, no same section back to back
   const nowT = Date.now();
   const pins = arts.filter((a) => a.featured && a.pinnedAt && nowT < a.pinnedAt + (a.pinHours || 2) * 3600000).sort((a, b) => b.pinnedAt - a.pinnedAt);

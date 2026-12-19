@@ -75,7 +75,9 @@ export default { reactStrictMode: true, images: { unoptimized: true }, poweredBy
   ]; },
   async headers() { const h = [{ key: 'cache-control', value: 'public, max-age=31536000, s-maxage=31536000, immutable' }]; return [{ source: '/imgs/:path*', headers: h }, { source: '/api/img/:path*', headers: h },
     // Deep pagination (?page=2 and up) is a duplicate of /news (canonical already points there): keep it out of the index, keep links followable.
-    { source: '/news', has: [{ type: 'query', key: 'page', value: '([2-9]|[1-9][0-9]+)' }], headers: [{ key: 'X-Robots-Tag', value: 'noindex, follow' }] }]; },
+    { source: '/news', has: [{ type: 'query', key: 'page', value: '([2-9]|[1-9][0-9]+)' }], headers: [{ key: 'X-Robots-Tag', value: 'noindex, follow' }] },
+    // صفحات الدايجست اليومي بتعيد نفس محتوى اليوم: noindex, follow
+    { source: '/article/digest-:slug*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, follow' }] }]; },
   async rewrites() { return [...staticImgRewrites(),
     { source: '/sitemap', destination: '/sitemap.xml' },
     { source: '/sitemap_index.xml', destination: '/sitemap.xml' },
