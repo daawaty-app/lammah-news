@@ -19,7 +19,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }) {
   const { slug } = await params; const a = await getArticleBySlug(decodeURIComponent(slug)); if (!a) return {};
   const st0 = await getSettings();
-  const ogSrc = a.ogImage || a.image; const img = ogSrc ? [{ url: ogSrc, width: 1200, height: 675, alt: a.title }] : undefined;
+  const ogSrc = a.ogImage || a.image || '/og-brand.jpg'; const img = ogSrc ? [{ url: ogSrc, width: 1200, height: 675, alt: a.title }] : undefined;
   const seoT = (a.seoTitle || a.title).replace(new RegExp('\\s*[|\\uFF5C\\u2014\\u2013-]\\s*' + (st0?.name || '') + '\\s*$'), '');
   return { title: seoT, description: a.seoDesc || a.excerpt || plain(a.body).slice(0, 160),
     alternates: { canonical: `/article/${encodeURIComponent(a.slug)}` }, openGraph: { title: a.title, description: a.seoDesc || a.excerpt, siteName: st0?.name || 'لماح', type: 'article', url: `/article/${encodeURIComponent(a.slug)}`, locale: 'ar_EG', publishedTime: new Date(a.publishedAt).toISOString(), modifiedTime: new Date(a.updatedAt || a.publishedAt).toISOString(), section: a.category, tags: a.tags, images: img }, twitter: { card: 'summary_large_image', title: a.title, description: a.seoDesc || a.excerpt, images: img } };
