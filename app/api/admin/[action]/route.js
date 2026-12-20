@@ -187,7 +187,7 @@ export async function POST(req, { params }) {
         status: ['draft', 'published', 'scheduled'].includes(a.status) ? a.status : 'draft', featured: !!a.featured, breaking: !!a.breaking, important: !!a.important, brkHours: Math.min(168, Math.max(0.25, Number(a.brkHours) || 12)),
         pinHours: Math.max(0.25, Number(a.pinHours) || Number(st0.pinHoursDefault) || 2), pinnedAt: a.featured ? ((old && old.featured && old.pinnedAt) ? old.pinnedAt : now) : 0,
         seoTitle: a.seoTitle || '', seoDesc: a.seoDesc || '', sample: false,
-        imgCaption: a.imgCaption || '', notes: a.notes || '', srcName: a.srcName || '', srcUrl: a.srcUrl || '', imgNote: a.imgNote || '', imgTitle: a.imgTitle || '', imgUrl: a.imgUrl || '', imgAuthor: a.imgAuthor || '', imgLic: a.imgLic || '',
+        imgCaption: a.imgCaption || '', ogImage: a.ogImage || (old?.ogImage || ''), notes: a.notes || '', srcName: a.srcName || '', srcUrl: a.srcUrl || '', imgNote: a.imgNote || '', imgTitle: a.imgTitle || '', imgUrl: a.imgUrl || '', imgAuthor: a.imgAuthor || '', imgLic: a.imgLic || '',
         publishedAt: a.publishedAt ? Number(a.publishedAt) : (old?.publishedAt || now), updatedAt: now,
       };
       if (b.keepUpdatedAt && old?.updatedAt) out.updatedAt = old.updatedAt;
