@@ -3,6 +3,7 @@ import { getSettings, getCats, publishedArticles, ago, subscribers, siteUrl } fr
 import { Bds, dt, Thumb, CatTag, Card, Row, SecHead, MostRead, BrkBadge, isBrk, AdBanner } from '@/components/Parts';
 import { Newsletter } from '@/components/Client';
 import { MatchesWidget } from '@/components/Matches';
+import Top10Banner from '@/components/Top10Banner';
 import { getMatches } from '@/lib/matches';
 
 export const revalidate = 1800;
@@ -13,7 +14,10 @@ export async function generateMetadata() {
 export default async function Home() {
   const s = await getSettings(); const cats = await getCats();
   // الدايجست اليومي بيتعاد فيه نفس المحتوى: ممنوع يظهر في الرئيسية (noindex + بلا رابط)
-  const arts = (await publishedArticles()).filter((a) => !String(a.slug || '').startsWith('digest-'));
+  const allArts = await publishedArticles();
+  const arts = allArts.filter((a) => !String(a.slug || '').startsWith('digest-'));
+  // أحدث ملخص يومي (صبح/مساء) — بانر «أهم أخبار النهارده» بيوصل عليه
+  const lastDigest = allArts.filter((a) => String(a.slug || '').startsWith('digest-')).sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0))[0];
   // auto-rotate: lead = newest article; side = newest ones from different sections, no same section back to back
   const nowT = Date.now();
   const pins = arts.filter((a) => a.featured && a.pinnedAt && nowT < a.pinnedAt + (a.pinHours || 2) * 3600000).sort((a, b) => b.pinnedAt - a.pinnedAt);
@@ -54,6 +58,7 @@ export default async function Home() {
         ))}
       </div>
     </div></section>
+    <Top10Banner href={lastDigest ? `/article/${lastDigest.slug}` : ''} />
     {(<section className="mwrap"><div className="w"><div className="mwh"><b>مباريات اليوم</b><Link href="/matches">كل المباريات ←</Link></div>{ms.length ? <MatchesWidget initial={ms} /> : <p style={{ padding: '14px 0', color: '#777' }}>لا توجد مباريات اليوم في البطولات المتابعة. المباريات القادمة في صفحة المباريات.</p>}</div></section>)}
     {false && (
       <section className="stats"><div className="w">
