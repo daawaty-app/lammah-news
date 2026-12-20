@@ -6,7 +6,7 @@ import { MatchesWidget } from '@/components/Matches';
 import Top10Banner from '@/components/Top10Banner';
 import { getMatches } from '@/lib/matches';
 
-export const revalidate = 1800;
+export const revalidate = 60;
 export async function generateMetadata() {
   const s = await getSettings();
   return { title: { absolute: s.name + ' | ' + s.tagline }, description: s.description, alternates: { canonical: '/' } };
