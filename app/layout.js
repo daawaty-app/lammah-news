@@ -92,7 +92,7 @@ export default async function Root({ children }) {
             <h5 id="follow">تابعونا على</h5>
             <div className="fsoc"><SocIcons items={soc} /></div>
             <p className="fdesc">{s.footerText}</p>
-            <div className="cp"><span>© {new Date().getFullYear()} {s.name}. {s.copyright}</span><span className="fbrand">Product by <a href="https://brandx360.vercel.app" target="_blank" rel="noopener noreferrer">BrandX360</a></span></div>
+            <div className="cp"><span>© {new Date().getFullYear()} {s.name}. {s.copyright}</span><span className="fbrand">Product by <a href="https://brandx360.pages.dev" target="_blank" rel="noopener noreferrer">BrandX360</a></span></div>
           </div>
         </footer>
         {s.aiOn && <AiChat name={s.aiName} greeting={s.aiGreeting} />}
