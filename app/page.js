@@ -13,16 +13,17 @@ export async function generateMetadata() {
 }
 export default async function Home() {
   const s = await getSettings(); const cats = await getCats();
-  // الدايجست اليومي بيتعاد فيه نفس المحتوى: ممنوع يظهر في الرئيسية (noindex + بلا رابط)
+  // النبذة اليومية (صبح/مساء) بتظهر في الرئيسية زي أي مقال — طلب مهند
   const allArts = await publishedArticles();
-  const arts = allArts.filter((a) => !String(a.slug || '').startsWith('digest-'));
+  const arts = allArts;
+  const news = allArts.filter((a) => !String(a.slug || '').startsWith('digest-'));
   // أحدث ملخص يومي (صبح/مساء) — بانر «أهم أخبار النهارده» بيوصل عليه
   const lastDigest = allArts.filter((a) => String(a.slug || '').startsWith('digest-')).sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0))[0];
   // auto-rotate: lead = newest article; side = newest ones from different sections, no same section back to back
   const nowT = Date.now();
-  const pins = arts.filter((a) => a.featured && a.pinnedAt && nowT < a.pinnedAt + (a.pinHours || 2) * 3600000).sort((a, b) => b.pinnedAt - a.pinnedAt);
-  const brkA = arts.filter((a) => isBrk(a) && nowT - (a.publishedAt || 0) < 3 * 3600000).sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0))[0];
-  const lead = brkA || pins[0] || arts[0];
+  const pins = news.filter((a) => a.featured && a.pinnedAt && nowT < a.pinnedAt + (a.pinHours || 2) * 3600000).sort((a, b) => b.pinnedAt - a.pinnedAt);
+  const brkA = news.filter((a) => isBrk(a) && nowT - (a.publishedAt || 0) < 3 * 3600000).sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0))[0];
+  const lead = brkA || pins[0] || news[0] || arts[0];
   const pool = arts.filter((a) => a !== lead);
   const side = [];
   let prev = lead?.category;
